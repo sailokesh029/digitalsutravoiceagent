@@ -50,11 +50,9 @@ DEFAULT_CONFIG = {
     "gemini_live_model": "gemini-2.5-flash-native-audio-preview-12-2025",
     "gemini_live_voice": "Puck",
     "gemini_live_language": "",
-    "gemini_live_temperature": 0.7,
+    "gemini_live_temperature": 0.8,
 }
 
-# Appended to every system prompt — keeps responses short which directly
-# cuts perceived latency (less audio to generate = first word comes faster).
 LATENCY_SUFFIX = (
     "\n\nRESPONSE RULES: Reply in 1 sentence. 2 sentences max. "
     "No filler words. One question at a time. Be direct."
@@ -74,41 +72,26 @@ def read_config() -> dict:
 
 
 def build_vad():
-    """Silero VAD — tight settings for minimum perceived latency."""
+    """Silero VAD — balanced settings that work well for Indian speech rhythms."""
     if silero_plugin is None:
         logger.warning("livekit-plugins-silero not available — interruptions will be slower")
         return None
     return silero_plugin.VAD.load(
+        # 50 ms to confirm speech start — quick without false triggers
         min_speech_duration=0.05,
-        # 150 ms of silence → declare end-of-speech.
-        # Saves 50–100 ms vs the previous 200 ms threshold.
-        min_silence_duration=0.15,
+        # 250 ms silence = end of speech. This is the sweet spot for Indian
+        # conversational speech which has natural short pauses mid-sentence.
+        # 150 ms was too aggressive and cut off words; 500 ms adds unnecessary
+        # delay. 250 ms gives ~200 ms latency improvement over the default.
+        min_silence_duration=0.25,
         activation_threshold=0.45,
-        deactivation_threshold=0.30,
+        deactivation_threshold=0.35,
     )
-
-
-def _build_realtime_input_config():
-    """Tell Gemini's server-side VAD to end turns as quickly as possible."""
-    try:
-        return google_types.RealtimeInputConfig({
-            "speech_config": {
-                "voice_activity_detection": {
-                    # Declare end-of-speech aggressively — the main server-side
-                    # latency knob. Works alongside local Silero VAD.
-                    "end_of_speech_sensitivity": "END_SENSITIVITY_HIGH",
-                    "start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
-                }
-            }
-        })
-    except Exception as e:
-        logger.warning("Could not build realtime_input_config: %s", e)
-        return None
 
 
 def build_realtime_model(config: dict):
     if google_plugin is None:
-        raise RuntimeError("livekit-plugins-google is required to start the voice agent.")
+        raise RuntimeError("livekit-plugins-google is required.")
     api_key = str(os.environ.get("GOOGLE_API_KEY") or config.get("google_api_key") or "").strip()
     if not api_key:
         raise RuntimeError("Set GOOGLE_API_KEY so Gemini Live can connect.")
@@ -129,12 +112,10 @@ def build_realtime_model(config: dict):
 
     model = str(config.get("gemini_live_model") or DEFAULT_CONFIG["gemini_live_model"]).strip()
     voice = str(config.get("gemini_live_voice") or DEFAULT_CONFIG["gemini_live_voice"]).strip()
-    temperature = config.get("gemini_live_temperature", DEFAULT_CONFIG["gemini_live_temperature"])
     try:
-        temperature = float(temperature)
+        temperature = float(config.get("gemini_live_temperature", DEFAULT_CONFIG["gemini_live_temperature"]))
     except (TypeError, ValueError):
         temperature = float(DEFAULT_CONFIG["gemini_live_temperature"])
-
     language_raw = str(config.get("gemini_live_language") or "").strip()
 
     kwargs: dict = dict(
@@ -144,34 +125,47 @@ def build_realtime_model(config: dict):
         temperature=temperature,
         instructions=full_instructions,
         modalities=[google_types.Modality.AUDIO],
-        # ── Latency optimisations ────────────────────────────────────────────
-        # Disable Gemini's internal chain-of-thought "thinking" step.
-        # This is the single largest latency reduction available —
-        # thinking adds 500 ms–2 s before the first audio word is generated.
+        # Disable internal chain-of-thought "thinking".
+        # Gemini 2.5 Flash's thinking step adds 500 ms–2 s of invisible
+        # delay before the first audio word. Budget=0 removes it entirely.
         thinking_config=google_types.ThinkingConfig(thinking_budget=0),
     )
-
-    # Aggressive server-side VAD
-    ric = _build_realtime_input_config()
-    if ric is not None:
-        kwargs["realtime_input_config"] = ric
-
     if language_raw:
         kwargs["language"] = language_raw
 
     logger.info(
-        "Gemini Live: model=%s voice=%s language=%r temperature=%.1f thinking=disabled vad=high-sensitivity",
+        "Gemini Live: model=%s voice=%s language=%r temperature=%.1f thinking=OFF",
         model, voice, language_raw or "auto", temperature,
     )
     return google_plugin.realtime.RealtimeModel(**kwargs)
 
 
 class InboundVoiceAgent(Agent):
-    def __init__(self) -> None:
-        super().__init__(instructions="")
+    """Thin wrapper — all instructions live in the RealtimeModel system prompt."""
+
+    def __init__(self, instructions: str) -> None:
+        # Pass the same full instructions so Agent and RealtimeModel are in sync.
+        # Passing empty string here would wipe out the system prompt.
+        super().__init__(instructions=instructions)
 
     async def on_enter(self):
         self.session.generate_reply()
+
+
+def _build_instructions(config: dict) -> str:
+    """Build the full system prompt (same logic as build_realtime_model)."""
+    instructions = str(config.get("agent_instructions") or "").strip()
+    first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
+    lang_note = str(config.get("lang_note") or "").strip()
+    parts = []
+    if instructions:
+        parts.append(instructions)
+    if lang_note:
+        parts.append(f"LANGUAGE: {lang_note}")
+    if first_line:
+        parts.append(f"OPENING: Start every call with: {first_line}")
+    parts.append(LATENCY_SUFFIX)
+    return "\n\n".join(parts).strip()
 
 
 async def entrypoint(ctx: JobContext):
@@ -181,16 +175,16 @@ async def entrypoint(ctx: JobContext):
 
     vad = build_vad()
     if vad:
-        logger.info("Silero VAD loaded — silence=150ms, thinking=disabled, server-VAD=high-sensitivity")
-    else:
-        logger.warning("Running WITHOUT VAD — interruptions will feel sluggish")
+        logger.info("Silero VAD: silence=250ms, thinking=OFF")
+
+    full_instructions = _build_instructions(config)
 
     session = AgentSession(
         llm=build_realtime_model(config),
         vad=vad,
     )
     await session.start(
-        agent=InboundVoiceAgent(),
+        agent=InboundVoiceAgent(instructions=full_instructions),
         room=ctx.room,
     )
 
