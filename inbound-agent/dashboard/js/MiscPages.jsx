@@ -74,14 +74,12 @@ function LanguagePage() {
 }
 
 function DemoPage() {
-  const [generated, setGenerated] = React.useState(false);
-  const [label, setLabel] = React.useState('Escala Realty - Property Demo');
-  const [expiry, setExpiry] = React.useState('7');
+  const [calling, setCalling] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
-  const link = `${window.location.origin}/demo`;
+  const demoLink = `${window.location.origin}/demo`;
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText(link).then(() => {
+    navigator.clipboard?.writeText(demoLink).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
@@ -89,32 +87,37 @@ function DemoPage() {
 
   return (
     <div>
-      <C.PageHeader title="Demo Link" sub="Generate a shareable demo link for prospects or investors" />
-      <div style={{ maxWidth: 560, display: 'grid', gap: 20 }}>
+      <C.PageHeader title="Test the Agent" sub="Talk to your AI voice agent live — right here in the browser" />
+      <div style={{ maxWidth: 600, display: 'grid', gap: 20 }}>
+
+        <C.Card style={{ padding: 32, textAlign: 'center' }}>
+          <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg,#5a7ef5,#a855f7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, margin: '0 auto 20px' }}>🎙️</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#e8eaef', marginBottom: 8 }}>Live Voice Demo</div>
+          <div style={{ fontSize: 13, color: '#7b849a', marginBottom: 28, lineHeight: 1.6 }}>
+            Click the button below. Your browser will ask for microphone permission — allow it.<br />
+            The AI agent will answer and you can have a real conversation with it.
+          </div>
+          <C.Btn variant="primary" style={{ fontSize: 16, padding: '14px 32px', borderRadius: 12 }}
+            onClick={() => window.open(demoLink, '_blank')}>
+            📞 Start Test Call
+          </C.Btn>
+          <div style={{ fontSize: 12, color: '#5a6375', marginTop: 16 }}>Opens in a new tab · No phone number needed</div>
+        </C.Card>
+
         <C.Card style={{ padding: 24 }}>
-          <div style={{ display: 'grid', gap: 16 }}>
-            <C.Input label="Demo Label" value={label} onChange={setLabel} placeholder="Name for this demo link" />
-            <C.Select label="Link Expiry" value={expiry} onChange={setExpiry}
-              options={[{ value: '1', label: '1 day' }, { value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '0', label: 'Never expires' }]} />
-            <C.Btn variant="primary" onClick={() => setGenerated(true)}>Generate Demo Link</C.Btn>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#7b849a', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Share this demo with a potential client</div>
+          <div style={{ fontSize: 13, color: '#9aa0b0', marginBottom: 16, lineHeight: 1.6 }}>
+            Send this link to any business. They open it in their browser, click "Start Demo Call", and immediately hear your AI agent in action — no app or phone needed.
+          </div>
+          <div style={{ background: '#1a1e28', border: '1px solid rgba(90,126,245,0.3)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 13, color: '#a0b0f0', marginBottom: 12, wordBreak: 'break-all' }}>
+            {demoLink}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <C.Btn variant="primary" size="sm" onClick={handleCopy}>{copied ? '✓ Copied!' : 'Copy Link'}</C.Btn>
+            <C.Btn variant="ghost" size="sm" onClick={() => window.open(demoLink, '_blank')}>Open in Tab</C.Btn>
           </div>
         </C.Card>
 
-        {generated && (
-          <C.Card style={{ padding: 24 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#7b849a', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>Your Demo Link</div>
-            <div style={{ background: '#1a1e28', border: '1px solid rgba(90,126,245,0.3)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 13, color: '#a0b0f0', marginBottom: 12, wordBreak: 'break-all' }}>
-              {link}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <C.Btn variant="primary" size="sm" onClick={handleCopy}>{copied ? 'Copied' : 'Copy Link'}</C.Btn>
-              <C.Btn variant="ghost" size="sm" onClick={() => window.open(link, '_blank')}>Open in Tab</C.Btn>
-            </div>
-            <div style={{ fontSize: 12, color: '#5a6375', marginTop: 12 }}>
-              Expires in {expiry === '0' ? 'never' : `${expiry} day${expiry === '1' ? '' : 's'}`} · Label: {label}
-            </div>
-          </C.Card>
-        )}
       </div>
     </div>
   );

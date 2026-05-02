@@ -81,8 +81,10 @@ def build_realtime_model(config: dict):
     first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
     if first_line:
         greeting_hint = (
-            "If the caller greets you or asks who is speaking, respond with this opening line "
-            f"or a very close natural variation: {first_line}"
+            "IMPORTANT: When the call connects and the user speaks for the first time, "
+            "immediately respond with this exact opening line (or a very natural variation): "
+            f"{first_line}\n"
+            "Do NOT wait for a full question — greet them the moment they say anything, even 'hello'."
         )
         instructions = f"{instructions}\n\n{greeting_hint}".strip() if instructions else greeting_hint
     language = str(config.get("gemini_live_language") or "").strip() or None
@@ -120,13 +122,10 @@ class InboundVoiceAgent(Agent):
         )
 
     async def on_enter(self):
-        if not self._first_line:
-            return
-        await self.session.say(
-            self._first_line,
-            allow_interruptions=True,
-            add_to_chat_ctx=True,
-        )
+        # Gemini Live (realtime) models are reactive — they respond to user speech.
+        # The greeting is embedded in the instructions so Gemini says it first thing
+        # when the user speaks. No explicit say() or generate_reply() needed.
+        pass
 
 
 async def entrypoint(ctx: JobContext):
