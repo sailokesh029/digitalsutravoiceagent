@@ -182,6 +182,18 @@ async def entrypoint(ctx: JobContext):
     session = AgentSession(
         llm=build_realtime_model(config),
         vad=vad,
+        # ── Latency tuning ──────────────────────────────────────────────────
+        # Default min_delay=0.5s is added ON TOP of the VAD silence window,
+        # meaning the agent waits 250ms (VAD) + 500ms (endpointing) = 750ms
+        # before sending audio to Gemini. Dropping to 0.0 cuts that 500ms.
+        # max_delay caps any dynamic extension so the turn always fires fast.
+        turn_handling={
+            "endpointing": {"min_delay": 0.0, "max_delay": 0.5},
+            "interruption": {"enabled": True},
+        },
+        # Default 3.0s — the agent ignores user speech for 3 s after it starts
+        # talking. 0.5 s is enough for echo-cancellation without blocking the user.
+        aec_warmup_duration=0.5,
     )
     await session.start(
         agent=InboundVoiceAgent(instructions=full_instructions),
