@@ -34,6 +34,11 @@ try:
 except ImportError:
     google_plugin = None
 
+try:
+    from livekit.plugins import silero as silero_plugin
+except ImportError:
+    silero_plugin = None
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("voice-agent")
@@ -61,14 +66,21 @@ def read_config() -> dict:
     return merged
 
 
-def build_turn_handling() -> dict:
-    return {
-        "turn_detection": "realtime_llm",
-        "endpointing": {"mode": "fixed", "min_delay": 0.2, "max_delay": 0.8},
-        # Realtime Gemini uses server-side turn detection, and LiveKit requires
-        # speech to remain interruptible in that mode.
-        "interruption": {"enabled": True},
-    }
+def build_vad():
+    """Load Silero VAD with tight settings for fast interruption detection."""
+    if silero_plugin is None:
+        logger.warning("livekit-plugins-silero not available — interruptions will be slower")
+        return None
+    return silero_plugin.VAD.load(
+        # Detect speech start after just 50 ms of voice activity
+        min_speech_duration=0.05,
+        # Declare end-of-speech after 300 ms of silence (vs default ~500 ms)
+        # This is the single biggest lever for perceived response latency
+        min_silence_duration=0.3,
+        # Standard sensitivity — catches speech reliably without false triggers
+        activation_threshold=0.5,
+        deactivation_threshold=0.35,
+    )
 
 
 def build_realtime_model(config: dict):
@@ -77,14 +89,16 @@ def build_realtime_model(config: dict):
     api_key = str(os.environ.get("GOOGLE_API_KEY") or config.get("google_api_key") or "").strip()
     if not api_key:
         raise RuntimeError("Set GOOGLE_API_KEY so Gemini Live can connect.")
+
     instructions = str(config.get("agent_instructions") or "").strip()
     first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
     if first_line:
         greeting_hint = (
             f"Start every call with this exact opening line: {first_line}\n"
-            "After the greeting, listen and respond naturally."
+            "After the greeting, listen and respond naturally. Keep answers short."
         )
         instructions = f"{instructions}\n\n{greeting_hint}".strip() if instructions else greeting_hint
+
     language_raw = str(config.get("gemini_live_language") or "").strip()
     model = str(config.get("gemini_live_model") or DEFAULT_CONFIG["gemini_live_model"]).strip()
     voice = str(config.get("gemini_live_voice") or DEFAULT_CONFIG["gemini_live_voice"]).strip()
@@ -117,11 +131,26 @@ class InboundVoiceAgent(Agent):
         self._first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
         super().__init__(
             instructions=instructions,
-            turn_handling={"interruption": {"enabled": True}},
+            turn_handling={
+                # Gemini Live uses its own server-side detection but local VAD
+                # fires the interruption signal before Gemini even notices
+                "turn_detection": "realtime_llm",
+                "endpointing": {
+                    "mode": "fixed",
+                    # Start processing almost immediately after speech ends
+                    "min_delay": 0.05,
+                    "max_delay": 0.35,
+                },
+                "interruption": {
+                    "enabled": True,
+                    # Fire interruption as soon as any speech is detected
+                    "min_duration": 0.05,
+                    "min_words": 0,
+                },
+            },
         )
 
     async def on_enter(self):
-        # gemini-2.5-flash-native-audio supports generate_reply — trigger the greeting immediately
         self.session.generate_reply()
 
 
@@ -129,8 +158,16 @@ async def entrypoint(ctx: JobContext):
     config = read_config()
     logger.info("Worker joined room: %s", ctx.room.name)
     await ctx.connect()
+
+    vad = build_vad()
+    if vad:
+        logger.info("Silero VAD loaded — fast local interruption detection enabled")
+    else:
+        logger.warning("Running WITHOUT VAD — interruptions will feel sluggish")
+
     session = AgentSession(
         llm=build_realtime_model(config),
+        vad=vad,
     )
     await session.start(
         agent=InboundVoiceAgent(config),
