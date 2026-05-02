@@ -131,9 +131,9 @@ class InboundVoiceAgent(Agent):
 async def entrypoint(ctx: JobContext):
     config = read_config()
     logger.info("Worker joined room: %s", ctx.room.name)
+    await ctx.connect()
     session = AgentSession(
         llm=build_realtime_model(config),
-        turn_handling=build_turn_handling(),
     )
     await session.start(
         agent=InboundVoiceAgent(config),
