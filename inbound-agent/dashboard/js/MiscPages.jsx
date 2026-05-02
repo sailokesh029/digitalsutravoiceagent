@@ -56,12 +56,12 @@ function LanguagePage() {
         <div style={{ display: 'grid', gap: 12, maxWidth: 600 }}>
           {PRESETS.map(p => (
             <div key={p.id} onClick={() => setActive(p.id)}
-              style={{ border: `1px solid ${active === p.id ? '#5a7ef5' : 'rgba(255,255,255,0.07)'}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', background: active === p.id ? 'rgba(90,126,245,0.08)' : '#13161e', transition: 'all 0.15s', display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${active === p.id ? '#5a7ef5' : 'rgba(255,255,255,0.2)'}`, background: active === p.id ? '#5a7ef5' : 'transparent', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              style={{ border: `1px solid ${active === p.id ? '#1d6ef5' : 'rgba(255,255,255,0.07)'}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', background: active === p.id ? 'rgba(29,110,245,0.08)' : '#13161e', transition: 'all 0.15s', display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${active === p.id ? '#1d6ef5' : 'rgba(255,255,255,0.2)'}`, background: active === p.id ? '#1d6ef5' : 'transparent', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {active === p.id && <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#fff' }} />}
               </div>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: active === p.id ? '#5a7ef5' : '#e8eaef' }}>{p.label}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: active === p.id ? '#5b9bff' : '#e8eaef' }}>{p.label}</div>
                 <div style={{ fontSize: 12, color: '#7b849a', marginTop: 3 }}>{p.desc}</div>
               </div>
             </div>
@@ -91,7 +91,9 @@ function DemoPage() {
       <div style={{ maxWidth: 600, display: 'grid', gap: 20 }}>
 
         <C.Card style={{ padding: 32, textAlign: 'center' }}>
-          <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg,#5a7ef5,#a855f7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, margin: '0 auto 20px' }}>🎙️</div>
+          <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg,#1d6ef5,#0a3fa8)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', overflow: 'hidden' }}>
+            <img src="/dashboard-js/logo.webp" alt="DS" style={{ width: 54, height: 54, objectFit: 'contain' }} />
+          </div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#e8eaef', marginBottom: 8 }}>Live Voice Demo</div>
           <div style={{ fontSize: 13, color: '#7b849a', marginBottom: 28, lineHeight: 1.6 }}>
             Click the button below. Your browser will ask for microphone permission — allow it.<br />
@@ -109,7 +111,7 @@ function DemoPage() {
           <div style={{ fontSize: 13, color: '#9aa0b0', marginBottom: 16, lineHeight: 1.6 }}>
             Send this link to any business. They open it in their browser, click "Start Demo Call", and immediately hear your AI agent in action — no app or phone needed.
           </div>
-          <div style={{ background: '#1a1e28', border: '1px solid rgba(90,126,245,0.3)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 13, color: '#a0b0f0', marginBottom: 12, wordBreak: 'break-all' }}>
+          <div style={{ background: '#1a1e28', border: '1px solid rgba(29,110,245,0.3)', borderRadius: 8, padding: '10px 14px', fontFamily: 'monospace', fontSize: 13, color: '#a0b0f0', marginBottom: 12, wordBreak: 'break-all' }}>
             {demoLink}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

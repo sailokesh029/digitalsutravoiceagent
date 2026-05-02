@@ -1,33 +1,55 @@
 // App shell
 
+const ACCENT = '#1d6ef5';
+const ACCENT_DIM = 'rgba(29,110,245,0.14)';
+const ACCENT_TEXT = '#5b9bff';
+
 const NAV = [
-  { id: 'dashboard',   icon: 'DB',   label: 'Dashboard' },
-  { id: 'calendar',    icon: 'CAL',  label: 'Calendar' },
-  { id: 'agent',       icon: 'AG',   label: 'Agent Settings' },
-  { id: 'logs',        icon: 'LOG',  label: 'Call Logs' },
-  { id: 'automations', icon: 'AUTO', label: 'Automations' },
-  { id: 'language',    icon: 'LANG', label: 'Language Preset' },
-  { id: 'demo',        icon: 'DEMO', label: 'Demo Link' },
+  { id: 'dashboard',   icon: '▦',   label: 'Dashboard' },
+  { id: 'calendar',    icon: '◫',   label: 'Calendar' },
+  { id: 'agent',       icon: '◈',   label: 'Agent Settings' },
+  { id: 'logs',        icon: '≡',   label: 'Call Logs' },
+  { id: 'automations', icon: '⟳',   label: 'Automations' },
+  { id: 'language',    icon: '◎',   label: 'Language Preset' },
+  { id: 'demo',        icon: '▷',   label: 'Demo Link' },
 ];
+
+function DSLogo({ size = 32 }) {
+  return (
+    <img
+      src="/dashboard-js/logo.webp"
+      alt="Digital Sutra AI"
+      style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }}
+    />
+  );
+}
 
 function Sidebar({ page, setPage, badgeCounts }) {
   return (
     <div style={{
-      width: 220, flexShrink: 0, background: '#0f1117',
-      borderRight: '1px solid rgba(255,255,255,0.06)',
+      width: 230, flexShrink: 0,
+      background: '#080c14',
+      borderRight: '1px solid rgba(29,110,245,0.12)',
       display: 'flex', flexDirection: 'column',
       height: '100vh', position: 'sticky', top: 0,
     }}>
-      <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      {/* Brand */}
+      <div style={{ padding: '20px 18px 16px', borderBottom: '1px solid rgba(29,110,245,0.1)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <DSLogo size={36} />
           <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#e8eaef', letterSpacing: '-0.02em' }}>Digital Sutra AI</div>
-            <div style={{ fontSize: 10, color: '#5a6375', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Voice Agent</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#ffffff', letterSpacing: '0.04em', lineHeight: 1.2 }}>
+              DIGITAL SUTRA
+            </div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: ACCENT_TEXT, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+              AI · Voice Agent
+            </div>
           </div>
         </div>
       </div>
 
-      <nav style={{ flex: 1, overflowY: 'auto', padding: '10px 10px' }}>
+      {/* Nav */}
+      <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 10px' }}>
         {NAV.map(item => {
           const active = page === item.id;
           const badge = badgeCounts[item.id];
@@ -35,29 +57,42 @@ function Sidebar({ page, setPage, badgeCounts }) {
             <button key={item.id} onClick={() => setPage(item.id)}
               style={{
                 width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                padding: '9px 12px', borderRadius: 9, border: 'none', cursor: 'pointer',
                 fontFamily: 'inherit', fontSize: 13, fontWeight: active ? 600 : 400,
-                background: active ? 'rgba(90,126,245,0.14)' : 'transparent',
-                color: active ? '#7da4fa' : '#7b849a',
-                transition: 'all 0.12s', marginBottom: 1,
+                background: active ? ACCENT_DIM : 'transparent',
+                color: active ? ACCENT_TEXT : '#6b7591',
+                transition: 'all 0.12s', marginBottom: 2,
                 textAlign: 'left',
+                borderLeft: active ? `2px solid ${ACCENT}` : '2px solid transparent',
               }}>
-              <span style={{ fontSize: 11, opacity: active ? 1 : 0.8, flexShrink: 0, minWidth: 28 }}>{item.icon}</span>
+              <span style={{ fontSize: 14, opacity: active ? 1 : 0.7, flexShrink: 0, width: 18, textAlign: 'center' }}>{item.icon}</span>
               <span style={{ flex: 1 }}>{item.label}</span>
-              {badge > 0 && <span style={{ background: active ? '#5a7ef5' : 'rgba(255,255,255,0.12)', color: active ? '#fff' : '#c8cdd8', borderRadius: 999, fontSize: 10, fontWeight: 700, padding: '1px 6px', flexShrink: 0 }}>{badge}</span>}
+              {badge > 0 && (
+                <span style={{
+                  background: active ? ACCENT : 'rgba(255,255,255,0.1)',
+                  color: '#fff', borderRadius: 999, fontSize: 10,
+                  fontWeight: 700, padding: '1px 6px', flexShrink: 0,
+                }}>{badge}</span>
+              )}
             </button>
           );
         })}
       </nav>
 
-      <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      {/* Footer */}
+      <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(29,110,245,0.1)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #34d399, #5a7ef5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: '#fff', flexShrink: 0 }}>DS</div>
+          <div style={{
+            width: 30, height: 30, borderRadius: '50%',
+            background: 'linear-gradient(135deg, #1d6ef5, #5b9bff)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 11, fontWeight: 800, color: '#fff', flexShrink: 0,
+          }}>DS</div>
           <div style={{ overflow: 'hidden' }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: '#e8eaef', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Digital Sutra AI</div>
-            <div style={{ fontSize: 10, color: '#5a6375' }}>Admin</div>
+            <div style={{ fontSize: 10, color: '#4a5370' }}>Admin</div>
           </div>
-          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', flexShrink: 0 }} />
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', flexShrink: 0, marginLeft: 'auto' }} />
         </div>
       </div>
     </div>
@@ -70,21 +105,26 @@ function TopBar({ page }) {
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   return (
     <div style={{
-      height: 52, background: '#0b0d12', borderBottom: '1px solid rgba(255,255,255,0.06)',
+      height: 54, background: '#080c14',
+      borderBottom: '1px solid rgba(29,110,245,0.1)',
       display: 'flex', alignItems: 'center', padding: '0 28px',
       justifyContent: 'space-between', flexShrink: 0,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 11, color: '#5a6375' }}>Digital Sutra AI</span>
-        <span style={{ color: '#2e3347' }}>{'>'}</span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#9aa5bd' }}>{item?.label}</span>
+        <span style={{ fontSize: 11, color: '#4a5370', fontWeight: 500 }}>Digital Sutra AI</span>
+        <span style={{ color: '#2a3347', fontSize: 14 }}>›</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: '#9aa5bd' }}>{item?.label}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 999, padding: '3px 10px' }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: '#34d399' }}>Gemini 3.1 Live</span>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 6,
+          background: 'rgba(29,110,245,0.1)', border: '1px solid rgba(29,110,245,0.25)',
+          borderRadius: 999, padding: '4px 12px',
+        }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#1d6ef5', boxShadow: '0 0 6px #1d6ef5' }} />
+          <span style={{ fontSize: 11, fontWeight: 600, color: ACCENT_TEXT }}>Gemini 3.1 Live</span>
         </div>
-        <span style={{ fontSize: 12, color: '#5a6375' }}>{dateStr}</span>
+        <span style={{ fontSize: 12, color: '#4a5370' }}>{dateStr}</span>
       </div>
     </div>
   );
@@ -114,8 +154,6 @@ function App() {
     });
   }, [page]);
 
-
-
   const pages = {
     dashboard:   DashboardPage,
     calendar:    CalendarPage,
@@ -141,7 +179,7 @@ function App() {
   });
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#0b0d12', fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#0b0f1a', fontFamily: "'Inter', sans-serif" }}>
       <Sidebar page={page} setPage={setPage} badgeCounts={badgeCounts} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <TopBar page={page} />

@@ -55,14 +55,14 @@ function TranscriptModal({ call, onClose }) {
         <div style={{ padding: '8px 8px', overflowY: 'auto', flex: 1 }}>
           {call.summary && <>
             <div style={{ fontSize: 12, color: '#7b849a', padding: '8px 16px', fontWeight: 600 }}>AI SUMMARY</div>
-            <div style={{ margin: '0 8px 12px', background: 'rgba(90,126,245,0.08)', border: '1px solid rgba(90,126,245,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#c8cdd8', lineHeight: 1.6 }}>{call.summary}</div>
+            <div style={{ margin: '0 8px 12px', background: 'rgba(29,110,245,0.08)', border: '1px solid rgba(29,110,245,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#c8cdd8', lineHeight: 1.6 }}>{call.summary}</div>
           </>}
           <div style={{ fontSize: 12, color: '#7b849a', padding: '8px 16px', fontWeight: 600 }}>TRANSCRIPT</div>
           {parsed.length > 0 ? (
             <div style={{ display: 'grid', gap: 8, padding: '0 8px 16px' }}>
               {parsed.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: t.role === 'agent' ? '#5a7ef5' : '#34d399', background: t.role === 'agent' ? 'rgba(90,126,245,0.1)' : 'rgba(52,211,153,0.1)', borderRadius: 4, padding: '2px 6px', flexShrink: 0, marginTop: 2 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: t.role === 'agent' ? '#5b9bff' : '#34d399', background: t.role === 'agent' ? 'rgba(29,110,245,0.1)' : 'rgba(52,211,153,0.1)', borderRadius: 4, padding: '2px 6px', flexShrink: 0, marginTop: 2 }}>
                     {t.role === 'agent' ? 'AI' : 'User'}
                   </div>
                   <div style={{ fontSize: 13, color: '#c8cdd8', lineHeight: 1.55 }}>{t.text}</div>
@@ -111,7 +111,7 @@ function DashboardPage() {
             <C.Stat label="Total Calls" value={stats?.total_calls ?? logs.length} sub="Last 7 days" />
             <C.Stat label="Avg Duration" value={fmtDuration(avgDurSec)} sub="Per call" />
             <C.Stat label="Booking Rate" value={`${Math.round(stats?.booking_rate ?? 0)}%`} sub={`${stats?.total_bookings ?? 0} bookings`} accent="#34d399" />
-            <C.Stat label="Active Sessions" value={activeSessions} sub="Live right now" accent="#5a7ef5" />
+            <C.Stat label="Active Sessions" value={activeSessions} sub="Live right now" accent="#5b9bff" />
           </div>
 
           <C.Card title="Recent Calls" action={<C.Btn variant="ghost" size="sm" onClick={() => {}}>View All Logs</C.Btn>}>

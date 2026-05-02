@@ -6,7 +6,7 @@ C.Badge = ({ color = 'blue', children }) => {
     green:  { bg: 'rgba(52,211,153,0.12)', text: '#34d399', dot: '#34d399' },
     amber:  { bg: 'rgba(251,191,36,0.12)',  text: '#fbbf24', dot: '#fbbf24' },
     red:    { bg: 'rgba(248,113,113,0.12)', text: '#f87171', dot: '#f87171' },
-    blue:   { bg: 'rgba(90,126,245,0.12)',  text: '#5a7ef5', dot: '#5a7ef5' },
+    blue:   { bg: 'rgba(29,110,245,0.12)',  text: '#5b9bff', dot: '#1d6ef5' },
     purple: { bg: 'rgba(167,139,250,0.12)', text: '#a78bfa', dot: '#a78bfa' },
     gray:   { bg: 'rgba(120,128,148,0.12)', text: '#7b849a', dot: '#7b849a' },
   };
@@ -32,7 +32,7 @@ C.Btn = ({ variant = 'primary', size = 'md', children, onClick, disabled, style:
     ...(size === 'sm' ? { fontSize: 12, padding: '5px 12px' } : { fontSize: 13, padding: '8px 16px' }),
   };
   const variants = {
-    primary:  { background: '#5a7ef5', color: '#fff' },
+    primary:  { background: '#1d6ef5', color: '#fff' },
     ghost:    { background: 'rgba(255,255,255,0.05)', color: '#e8eaef', border: '1px solid rgba(255,255,255,0.08)' },
     danger:   { background: 'rgba(248,113,113,0.15)', color: '#f87171', border: '1px solid rgba(248,113,113,0.2)' },
     success:  { background: 'rgba(52,211,153,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.2)' },
@@ -74,7 +74,7 @@ C.Select = ({ label, value, onChange, options, hint, style: s }) => (
 C.Toggle = ({ label, checked, onChange, hint }) => (
   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0' }}>
     <div onClick={() => onChange(!checked)}
-      style={{ width: 36, height: 20, borderRadius: 999, background: checked ? '#5a7ef5' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' }}>
+      style={{ width: 36, height: 20, borderRadius: 999, background: checked ? '#1d6ef5' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' }}>
       <div style={{ position: 'absolute', top: 2, left: checked ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
     </div>
     <div>
@@ -163,7 +163,7 @@ C.SectionTitle = ({ children }) => (
 
 C.Spinner = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 0' }}>
-    <div style={{ width: 24, height: 24, border: '2px solid rgba(255,255,255,0.1)', borderTopColor: '#5a7ef5', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+    <div style={{ width: 24, height: 24, border: '2px solid rgba(255,255,255,0.1)', borderTopColor: '#1d6ef5', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
   </div>
 );
@@ -183,7 +183,7 @@ C.ToastContainer = ({ toasts }) => {
   const typeStyles = {
     success: { bg: 'rgba(52,211,153,0.15)', border: 'rgba(52,211,153,0.3)', color: '#34d399', icon: '✓' },
     error:   { bg: 'rgba(248,113,113,0.15)', border: 'rgba(248,113,113,0.3)', color: '#f87171', icon: '✕' },
-    info:    { bg: 'rgba(90,126,245,0.15)', border: 'rgba(90,126,245,0.3)', color: '#5a7ef5', icon: 'ℹ' },
+    info:    { bg: 'rgba(29,110,245,0.15)', border: 'rgba(29,110,245,0.3)', color: '#5b9bff', icon: 'ℹ' },
     warning: { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.3)', color: '#fbbf24', icon: '⚠' },
   };
   if (!toasts.length) return null;

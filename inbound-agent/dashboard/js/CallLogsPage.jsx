@@ -47,7 +47,7 @@ function CallLogsPage() {
             <C.Stat label="Total Calls" value={logs.length} />
             <C.Stat label="Booked" value={booked} accent="#34d399" />
             <C.Stat label="Failed" value={failed} accent="#f87171" />
-            <C.Stat label="Booking Rate" value={logs.length ? `${Math.round(booked / logs.length * 100)}%` : '—'} accent="#5a7ef5" />
+            <C.Stat label="Booking Rate" value={logs.length ? `${Math.round(booked / logs.length * 100)}%` : '—'} accent="#5b9bff" />
           </div>
 
           <C.Card title="All Calls" action={

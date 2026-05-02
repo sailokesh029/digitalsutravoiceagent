@@ -144,7 +144,7 @@ function CalendarPage() {
 
   const renderApptBlock = (a) => (
     <div key={a.id} onClick={(e) => { e.stopPropagation(); setEditingAppt(a); setShowModal(true); }}
-      style={{ cursor: 'pointer', background: 'rgba(90,126,245,0.2)', borderRadius: 4, padding: '4px 6px', fontSize: 11, color: '#a0b0f0', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderLeft: `2px solid ${STATUS_APPT[a.status]?.color === 'green' ? '#34d399' : (STATUS_APPT[a.status]?.color === 'red' ? '#f87171' : '#5a7ef5')}` }}>
+      style={{ cursor: 'pointer', background: 'rgba(29,110,245,0.2)', borderRadius: 4, padding: '4px 6px', fontSize: 11, color: '#a0b0f0', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderLeft: `2px solid ${STATUS_APPT[a.status]?.color === 'green' ? '#34d399' : (STATUS_APPT[a.status]?.color === 'red' ? '#f87171' : '#1d6ef5')}` }}>
       <span style={{ fontWeight: 600 }}>{new Date(a.scheduled_start).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).replace(' ', '')}</span> {a.contact_name} - {a.title}
     </div>
   );
@@ -179,10 +179,10 @@ function CalendarPage() {
                       const dayAppts = day ? getApptForDay(day, curMonth.getMonth(), curMonth.getFullYear()) : [];
                       const isToday = day && today.getMonth() === curMonth.getMonth() && today.getFullYear() === curMonth.getFullYear() && day === today.getDate();
                       return (
-                        <div key={i} onClick={() => handleDayClick(day)} style={{ cursor: day ? 'pointer' : 'default', minHeight: 90, padding: 4, borderRadius: 8, background: isToday ? 'rgba(90,126,245,0.08)' : 'transparent', border: isToday ? '1px solid rgba(90,126,245,0.3)' : '1px solid transparent', transition: 'background 0.2s' }}>
-                          {day && <div style={{ fontSize: 12, fontWeight: isToday ? 700 : 400, color: isToday ? '#5a7ef5' : '#c8cdd8', marginBottom: 4, textAlign: 'right', paddingRight: 2 }}>{day}</div>}
+                        <div key={i} onClick={() => handleDayClick(day)} style={{ cursor: day ? 'pointer' : 'default', minHeight: 90, padding: 4, borderRadius: 8, background: isToday ? 'rgba(29,110,245,0.08)' : 'transparent', border: isToday ? '1px solid rgba(29,110,245,0.3)' : '1px solid transparent', transition: 'background 0.2s' }}>
+                          {day && <div style={{ fontSize: 12, fontWeight: isToday ? 700 : 400, color: isToday ? '#5b9bff' : '#c8cdd8', marginBottom: 4, textAlign: 'right', paddingRight: 2 }}>{day}</div>}
                           {dayAppts.slice(0, 3).map((a) => renderApptBlock(a))}
-                          {dayAppts.length > 3 && <div style={{ fontSize: 10, color: '#a0b0f0', fontWeight: 600, textAlign: 'center', background: 'rgba(90,126,245,0.1)', borderRadius: 4, padding: '2px', marginTop: 4 }}>+{dayAppts.length - 3} more</div>}
+                          {dayAppts.length > 3 && <div style={{ fontSize: 10, color: '#a0b0f0', fontWeight: 600, textAlign: 'center', background: 'rgba(29,110,245,0.1)', borderRadius: 4, padding: '2px', marginTop: 4 }}>+{dayAppts.length - 3} more</div>}
                         </div>
                       );
                     })}
@@ -198,8 +198,8 @@ function CalendarPage() {
                     const isToday = startOfWeek.toDateString() === today.toDateString();
                     const dayAppts = getApptForDay(startOfWeek.getDate(), startOfWeek.getMonth(), startOfWeek.getFullYear());
                     return (
-                      <div key={i} style={{ minHeight: 400, padding: 8, borderRadius: 8, background: isToday ? 'rgba(90,126,245,0.04)' : 'rgba(255,255,255,0.02)' }}>
-                        <div style={{ textAlign: 'center', fontSize: 12, fontWeight: isToday ? 700 : 500, color: isToday ? '#5a7ef5' : '#7b849a', marginBottom: 12, cursor: 'pointer' }} onClick={() => { setCurDate(startOfWeek); setView('Day'); }}>
+                      <div key={i} style={{ minHeight: 400, padding: 8, borderRadius: 8, background: isToday ? 'rgba(29,110,245,0.04)' : 'rgba(255,255,255,0.02)' }}>
+                        <div style={{ textAlign: 'center', fontSize: 12, fontWeight: isToday ? 700 : 500, color: isToday ? '#5b9bff' : '#7b849a', marginBottom: 12, cursor: 'pointer' }} onClick={() => { setCurDate(startOfWeek); setView('Day'); }}>
                           {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]} {startOfWeek.getDate()}
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -216,7 +216,7 @@ function CalendarPage() {
                   {getApptForDay(curDate.getDate(), curDate.getMonth(), curDate.getFullYear()).length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#5a6375', fontStyle: 'italic', padding: 40 }}>No appointments for this day.</div>
                   ) : getApptForDay(curDate.getDate(), curDate.getMonth(), curDate.getFullYear()).map(a => (
-                    <div key={a.id} onClick={() => { setEditingAppt(a); setShowModal(true); }} style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.03)', borderLeft: `3px solid ${STATUS_APPT[a.status]?.color === 'green' ? '#34d399' : (STATUS_APPT[a.status]?.color === 'red' ? '#f87171' : '#5a7ef5')}`, borderRadius: 8, padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div key={a.id} onClick={() => { setEditingAppt(a); setShowModal(true); }} style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.03)', borderLeft: `3px solid ${STATUS_APPT[a.status]?.color === 'green' ? '#34d399' : (STATUS_APPT[a.status]?.color === 'red' ? '#f87171' : '#1d6ef5')}`, borderRadius: 8, padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div>
                         <div style={{ fontSize: 15, fontWeight: 600, color: '#e8eaef', marginBottom: 4 }}>{a.title}</div>
                         <div style={{ fontSize: 13, color: '#7b849a' }}>{a.contact_name} · {a.contact_phone}</div>
