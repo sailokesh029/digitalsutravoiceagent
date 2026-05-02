@@ -260,7 +260,6 @@ def read_config():
     merged['kb_rerank_enabled'] = parse_bool(merged.get('kb_rerank_enabled'), False)
     merged['leadrat_enabled'] = parse_bool(merged.get('leadrat_enabled'), False)
     merged['leadrat_sync_interval_minutes'] = max(5, parse_int(merged.get('leadrat_sync_interval_minutes'), 5))
-    merged.pop('sip_trunk_id', None)
     merged.pop('followup_call_next_day_hour_ist', None)
     return apply_llm_defaults(merged)
 
@@ -286,7 +285,6 @@ def write_config(data):
     config['lang_preset'] = str(config.get('lang_preset') or DEFAULT_AGENT_SETTINGS['lang_preset']).strip() or DEFAULT_AGENT_SETTINGS['lang_preset']
     config['xai_tts_use_speech_tags'] = parse_bool(config.get('xai_tts_use_speech_tags'), DEFAULT_AGENT_SETTINGS['xai_tts_use_speech_tags'])
     config['xai_tts_style_preset'] = normalize_choice(config.get('xai_tts_style_preset'), SUPPORTED_XAI_TTS_STYLE_PRESETS, DEFAULT_AGENT_SETTINGS['xai_tts_style_preset'])
-    config.pop('sip_trunk_id', None)
     config.pop('followup_call_next_day_hour_ist', None)
     config = apply_llm_defaults(config)
     with open(CONFIG_FILE, 'w') as f:
@@ -740,147 +738,446 @@ DEMO_PAGE_HTML = """<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Voice Demo — Digital Sutra AI</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;background:#080c14;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:0;padding:24px}
-    .card{background:#0f1625;border:1px solid rgba(29,110,245,0.2);border-radius:24px;padding:44px 40px;max-width:440px;width:100%;text-align:center;box-shadow:0 32px 80px rgba(0,0,0,0.6),0 0 0 1px rgba(29,110,245,0.08)}
-    .brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:32px}
-    .brand img{width:44px;height:44px;object-fit:contain}
-    .brand-text{text-align:left}
-    .brand-name{font-size:14px;font-weight:800;color:#fff;letter-spacing:0.06em;line-height:1.1}
-    .brand-sub{font-size:10px;font-weight:600;color:#1d6ef5;letter-spacing:0.12em;text-transform:uppercase}
-    h1{font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:-0.02em}
-    .sub{color:#6b7591;font-size:13px;margin-bottom:32px;line-height:1.6}
-    .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(29,110,245,0.1);border:1px solid rgba(29,110,245,0.25);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:600;color:#5b9bff;margin-bottom:28px}
-    .badge-dot{width:6px;height:6px;border-radius:50%;background:#1d6ef5;box-shadow:0 0 6px #1d6ef5}
-    .btn{width:100%;padding:15px;border-radius:13px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;letter-spacing:0.01em}
-    .btn-start{background:linear-gradient(135deg,#1d6ef5,#0a3fa8);color:#fff;box-shadow:0 8px 32px rgba(29,110,245,0.35)}
-    .btn-start:hover{box-shadow:0 12px 40px rgba(29,110,245,0.5);transform:translateY(-1px)}
-    .btn-start:disabled{opacity:0.5;cursor:default;transform:none}
-    .btn-end{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);display:none}
-    .btn-end:hover{background:rgba(239,68,68,0.25)}
-    #status{font-size:12px;color:#6b7591;margin-top:18px;min-height:20px;line-height:1.5}
-    .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:middle;animation:pulse 1.5s infinite}
-    @keyframes pulse{0%,100%{box-shadow:0 0 4px #22c55e}50%{box-shadow:0 0 12px #22c55e}}
-    .vol-bar{display:none;gap:3px;align-items:flex-end;justify-content:center;height:32px;margin-top:16px}
-    .vol-bar span{width:4px;background:#1d6ef5;border-radius:2px;transition:height 0.1s}
-    .divider{height:1px;background:rgba(29,110,245,0.1);margin:28px 0}
-    .footer{font-size:11px;color:#4a5370;margin-top:24px;line-height:1.6}
-    .footer a{color:#1d6ef5;text-decoration:none}
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #04070f;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    /* Animated background */
+    .bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(29,110,245,0.18) 0%, transparent 70%),
+                  radial-gradient(ellipse 60% 40% at 80% 80%, rgba(91,155,255,0.08) 0%, transparent 60%),
+                  #04070f;
+    }
+    .bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 40% 40% at 50% 50%, rgba(29,110,245,0.06) 0%, transparent 70%);
+      animation: bgPulse 4s ease-in-out infinite;
+    }
+    @keyframes bgPulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+    /* Card */
+    .card {
+      position: relative; z-index: 1;
+      background: rgba(9,13,22,0.92);
+      border: 1px solid rgba(29,110,245,0.22);
+      border-radius: 28px;
+      padding: 40px 36px 32px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(29,110,245,0.06), inset 0 1px 0 rgba(255,255,255,0.04);
+      backdrop-filter: blur(20px);
+    }
+
+    /* Brand */
+    .brand { display: flex; align-items: center; justify-content: center; gap: 11px; margin-bottom: 28px; }
+    .brand img { width: 40px; height: 40px; object-fit: contain; }
+    .brand-name { font-size: 13px; font-weight: 800; color: #fff; letter-spacing: 0.06em; line-height: 1.1; text-align: left; }
+    .brand-tag { font-size: 9px; font-weight: 700; color: #3b82f6; letter-spacing: 0.14em; text-transform: uppercase; text-align: left; margin-top: 2px; }
+
+    /* Tagline */
+    .tagline { font-size: 11px; font-weight: 600; color: #3b82f6; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .headline { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 8px; }
+    .subline { font-size: 13px; color: #5a6580; line-height: 1.6; margin-bottom: 28px; }
+
+    /* Orb */
+    .orb-wrap {
+      position: relative;
+      width: 140px; height: 140px;
+      margin: 0 auto 24px;
+    }
+    .ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(29,110,245,0.25);
+      animation: breathe 3s ease-in-out infinite;
+    }
+    .ring-2 { inset: -14px; border-color: rgba(29,110,245,0.14); animation-delay: 0.4s; }
+    .ring-3 { inset: -28px; border-color: rgba(29,110,245,0.07); animation-delay: 0.8s; }
+    @keyframes breathe { 0%,100%{transform:scale(1);opacity:0.6} 50%{transform:scale(1.04);opacity:1} }
+
+    .orb {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #1a4fa8, #0a1f5c);
+      border: 1.5px solid rgba(29,110,245,0.4);
+      box-shadow: 0 0 32px rgba(29,110,245,0.25), 0 0 0 1px rgba(29,110,245,0.1), inset 0 1px 0 rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      transition: box-shadow 0.3s;
+    }
+    .orb img { width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(91,155,255,0.5)); }
+
+    /* Speaking pulse rings */
+    .pulse-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(29,110,245,0.6);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .speaking .pulse-ring { animation: speakPulse 1.2s ease-out infinite; }
+    .speaking .pulse-ring:nth-child(2) { animation-delay: 0.4s; }
+    .speaking .pulse-ring:nth-child(3) { animation-delay: 0.8s; }
+    @keyframes speakPulse {
+      0%   { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .speaking .orb {
+      box-shadow: 0 0 56px rgba(29,110,245,0.5), 0 0 0 2px rgba(29,110,245,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .connecting .ring { animation: spin 1.5s linear infinite; border-color: rgba(29,110,245,0.5); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Status pill */
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px; padding: 5px 14px;
+      font-size: 12px; font-weight: 600; color: #7b849a;
+      margin-bottom: 24px; transition: all 0.3s;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #4a5370; transition: all 0.3s;
+    }
+    .pill-connecting { background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.25); color: #fbbf24; }
+    .pill-connecting .status-dot { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+    .pill-ready { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.25); color: #34d399; }
+    .pill-ready .status-dot { background: #34d399; box-shadow: 0 0 6px #34d399; animation: pillPulse 1.5s infinite; }
+    @keyframes pillPulse { 0%,100%{box-shadow:0 0 4px #34d399} 50%{box-shadow:0 0 10px #34d399} }
+    .pill-speaking { background: rgba(29,110,245,0.1); border-color: rgba(29,110,245,0.3); color: #5b9bff; }
+    .pill-speaking .status-dot { background: #1d6ef5; box-shadow: 0 0 6px #1d6ef5; }
+    .pill-error { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.25); color: #f87171; }
+    .pill-error .status-dot { background: #f87171; }
+
+    /* Audio visualizer */
+    .visualizer {
+      display: none;
+      align-items: flex-end; justify-content: center;
+      gap: 3px; height: 40px;
+      margin: 0 auto 24px;
+      max-width: 200px;
+    }
+    .viz-bar {
+      width: 5px; border-radius: 3px; min-height: 4px;
+      transition: height 0.08s ease;
+    }
+    .viz-bar.agent { background: linear-gradient(to top, #1d6ef5, #5b9bff); }
+    .viz-bar.user  { background: linear-gradient(to top, #34d399, #6ee7b7); }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 15px 20px; border-radius: 14px;
+      font-size: 15px; font-weight: 700; font-family: inherit;
+      cursor: pointer; border: none; transition: all 0.2s; letter-spacing: 0.01em;
+    }
+    .btn-start {
+      background: linear-gradient(135deg, #1d6ef5 0%, #1558d4 100%);
+      color: #fff; box-shadow: 0 8px 32px rgba(29,110,245,0.4), 0 0 0 1px rgba(29,110,245,0.2);
+    }
+    .btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(29,110,245,0.55), 0 0 0 1px rgba(29,110,245,0.3); }
+    .btn-start:disabled { opacity: 0.45; cursor: default; transform: none; }
+    .btn-end {
+      background: rgba(239,68,68,0.12); color: #f87171;
+      border: 1px solid rgba(239,68,68,0.3); display: none;
+    }
+    .btn-end:hover { background: rgba(239,68,68,0.22); }
+
+    /* Share row */
+    .share-row {
+      margin-top: 24px; padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .share-url {
+      flex: 1; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 7px 10px;
+      font-size: 11px; font-family: monospace; color: #6b7591;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .btn-copy {
+      padding: 7px 14px; background: rgba(29,110,245,0.15);
+      border: 1px solid rgba(29,110,245,0.3); border-radius: 8px;
+      color: #5b9bff; font-size: 11px; font-weight: 700; font-family: inherit;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s; flex-shrink: 0;
+    }
+    .btn-copy:hover { background: rgba(29,110,245,0.25); }
+
+    /* Footer */
+    .footer { margin-top: 18px; font-size: 11px; color: #3a4258; line-height: 1.6; }
   </style>
 </head>
 <body>
+  <div class="bg"></div>
+
   <div class="card">
     <div class="brand">
       <img src="/dashboard-js/logo.webp" alt="Digital Sutra AI" />
-      <div class="brand-text">
-        <div class="brand-name">DIGITAL SUTRA</div>
-        <div class="brand-sub">AI Voice Agent</div>
+      <div>
+        <div class="brand-name">DIGITAL SUTRA AI</div>
+        <div class="brand-tag">AI Voice Agent</div>
       </div>
     </div>
-    <div class="badge"><span class="badge-dot"></span>Live AI Agent</div>
-    <h1>Talk to our AI Agent</h1>
-    <p class="sub">Experience our AI-powered voice assistant.<br>No phone needed — works right in your browser.</p>
-    <button class="btn btn-start" id="startBtn" onclick="startCall()">📞 Start Demo Call</button>
-    <button class="btn btn-end" id="endBtn" onclick="endCall()">📵 End Call</button>
-    <div id="status">Click to connect and the AI will greet you</div>
-    <div class="vol-bar" id="volBar">
-      <span id="b1" style="height:8px"></span><span id="b2" style="height:14px"></span>
-      <span id="b3" style="height:20px"></span><span id="b4" style="height:14px"></span>
-      <span id="b5" style="height:8px"></span>
+
+    <div class="tagline">Live Demo</div>
+    <div class="headline">Talk to our AI Agent</div>
+    <p class="subline">No phone required — works right in your browser.<br>The AI answers immediately and understands Indian languages.</p>
+
+    <!-- Orb -->
+    <div class="orb-wrap" id="orbWrap">
+      <div class="ring ring-3"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring"></div>
+      <div class="orb" id="orb">
+        <div class="pulse-ring"></div>
+        <div class="pulse-ring"></div>
+        <div class="pulse-ring"></div>
+        <img src="/dashboard-js/logo.webp" alt="DS" />
+      </div>
     </div>
-    <div class="divider"></div>
-    <div class="footer">Powered by <strong style="color:#e2e8f0">Digital Sutra AI</strong> · <a href="https://digitalsutraai.vercel.app" target="_blank">digitalsutraai.vercel.app</a></div>
+
+    <!-- Status pill -->
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Ready to connect</span>
+    </div>
+
+    <!-- Audio visualizer (shown during call) -->
+    <div class="visualizer" id="visualizer">
+      <div class="viz-bar agent" id="ab1"></div>
+      <div class="viz-bar agent" id="ab2"></div>
+      <div class="viz-bar agent" id="ab3"></div>
+      <div class="viz-bar agent" id="ab4"></div>
+      <div class="viz-bar user"  id="ub1"></div>
+      <div class="viz-bar user"  id="ub2"></div>
+      <div class="viz-bar user"  id="ub3"></div>
+      <div class="viz-bar user"  id="ub4"></div>
+    </div>
+
+    <button class="btn btn-start" id="startBtn" onclick="startCall()">📞 &nbsp; Start Demo Call</button>
+    <button class="btn btn-end"   id="endBtn"   onclick="endCall()">📵 &nbsp; End Call</button>
+
+    <!-- Share link row -->
+    <div class="share-row">
+      <div class="share-url" id="shareUrl"></div>
+      <button class="btn-copy" id="copyBtn" onclick="copyLink()">Copy Link</button>
+    </div>
+
+    <div class="footer">Powered by Gemini 2.5 Flash &amp; LiveKit · No account needed</div>
   </div>
+
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
   <script>
-    let room = null;
+    // ── Init ──────────────────────────────────────────────────────────────────
+    document.getElementById('shareUrl').textContent = window.location.href;
 
+    let room = null;
+    let audioCtx = null;
+    let agentAnalyser = null;
+    let userAnalyser = null;
+    let vizRaf = null;
+
+    // ── State helpers ─────────────────────────────────────────────────────────
+    const STATES = {
+      idle:       { text: 'Ready to connect',       pill: '',               orb: '' },
+      connecting: { text: 'Connecting…',             pill: 'pill-connecting', orb: 'connecting' },
+      waiting:    { text: 'AI is joining the call…', pill: 'pill-connecting', orb: 'connecting' },
+      ready:      { text: 'Connected — say Hello!',  pill: 'pill-ready',     orb: '' },
+      speaking:   { text: 'AI is speaking…',         pill: 'pill-speaking',  orb: 'speaking' },
+      listening:  { text: 'Listening…',              pill: 'pill-ready',     orb: '' },
+      error:      { text: '',                        pill: 'pill-error',     orb: '' },
+      ended:      { text: 'Call ended.',             pill: '',               orb: '' },
+    };
+
+    function setState(key, extra) {
+      const s = STATES[key] || STATES.idle;
+      const pill = document.getElementById('statusPill');
+      const dot  = document.getElementById('statusDot');
+      const txt  = document.getElementById('statusText');
+      const orbW = document.getElementById('orbWrap');
+      pill.className = 'status-pill ' + s.pill;
+      orbW.className  = 'orb-wrap ' + s.orb;
+      txt.textContent = extra || s.text;
+    }
+
+    // ── Audio level visualizer ────────────────────────────────────────────────
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function connectAgentAudio(mediaStream) {
+      try {
+        const ctx = getAudioCtx();
+        agentAnalyser = ctx.createAnalyser();
+        agentAnalyser.fftSize = 64;
+        ctx.createMediaStreamSource(mediaStream).connect(agentAnalyser);
+      } catch(e) {}
+    }
+
+    function connectUserAudio(mediaStream) {
+      try {
+        const ctx = getAudioCtx();
+        userAnalyser = ctx.createAnalyser();
+        userAnalyser.fftSize = 64;
+        ctx.createMediaStreamSource(mediaStream).connect(userAnalyser);
+      } catch(e) {}
+    }
+
+    function getLevel(analyser) {
+      if (!analyser) return 0;
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(buf);
+      return buf.reduce((a, b) => a + b, 0) / buf.length;
+    }
+
+    const agentIds = ['ab1','ab2','ab3','ab4'];
+    const userIds  = ['ub1','ub2','ub3','ub4'];
+    let lastAgentLvl = 0, lastUserLvl = 0;
+
+    function vizLoop() {
+      if (!room) return;
+      const aLvl = getLevel(agentAnalyser);
+      const uLvl = getLevel(userAnalyser);
+      // Smooth
+      lastAgentLvl = lastAgentLvl * 0.55 + aLvl * 0.45;
+      lastUserLvl  = lastUserLvl  * 0.55 + uLvl * 0.45;
+
+      const aBase = Math.max(4, lastAgentLvl * 0.45);
+      const uBase = Math.max(4, lastUserLvl  * 0.45);
+
+      agentIds.forEach((id, i) => {
+        const noise = 1 + (Math.random() - 0.5) * 0.4;
+        const shape = [0.5, 0.85, 1.0, 0.65][i];
+        document.getElementById(id).style.height = Math.min(36, aBase * shape * noise + 4) + 'px';
+      });
+      userIds.forEach((id, i) => {
+        const noise = 1 + (Math.random() - 0.5) * 0.4;
+        const shape = [0.65, 1.0, 0.85, 0.5][i];
+        document.getElementById(id).style.height = Math.min(36, uBase * shape * noise + 4) + 'px';
+      });
+
+      // Auto-detect speaking state
+      if (lastAgentLvl > 8) setState('speaking');
+      else if (lastUserLvl > 8) setState('listening');
+      else setState('ready');
+
+      vizRaf = requestAnimationFrame(vizLoop);
+    }
+
+    // ── LiveKit audio attach ──────────────────────────────────────────────────
     function attachAudioTrack(track) {
       const el = track.attach();
       el.autoplay = true;
       el.style.display = 'none';
       document.body.appendChild(el);
+      // Hook into Web Audio
+      if (track.mediaStream) connectAgentAudio(track.mediaStream);
+      else el.addEventListener('canplay', () => {
+        if (el.srcObject) connectAgentAudio(el.srcObject);
+      }, { once: true });
     }
 
     function detachAllAudio() {
       document.querySelectorAll('audio').forEach(el => el.remove());
+      agentAnalyser = null;
+      userAnalyser  = null;
     }
 
     function handleParticipant(participant) {
       participant.trackPublications.forEach(pub => {
-        if (pub.kind === LivekitClient.Track.Kind.Audio && pub.track) {
-          attachAudioTrack(pub.track);
-        }
+        if (pub.kind === LivekitClient.Track.Kind.Audio && pub.track) attachAudioTrack(pub.track);
       });
       participant.on(LivekitClient.ParticipantEvent.TrackSubscribed, (track) => {
-        if (track.kind === LivekitClient.Track.Kind.Audio) {
-          attachAudioTrack(track);
-        }
+        if (track.kind === LivekitClient.Track.Kind.Audio) attachAudioTrack(track);
       });
     }
 
+    // ── Call lifecycle ────────────────────────────────────────────────────────
     async function startCall() {
-      setStatus('Connecting...');
       document.getElementById('startBtn').disabled = true;
+      setState('connecting');
       try {
         const res = await fetch('/api/demo-token').then(r => r.json());
         if (res.error) throw new Error(res.error);
 
         room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
 
-        room.on(LivekitClient.RoomEvent.ParticipantConnected, handleParticipant);
+        room.on(LivekitClient.RoomEvent.ParticipantConnected, (p) => {
+          handleParticipant(p);
+          setState('ready');
+        });
         room.on(LivekitClient.RoomEvent.TrackSubscribed, (track, pub, participant) => {
-          if (track.kind === LivekitClient.Track.Kind.Audio) {
-            attachAudioTrack(track);
-          }
+          if (track.kind === LivekitClient.Track.Kind.Audio) attachAudioTrack(track);
         });
         room.on(LivekitClient.RoomEvent.Disconnected, () => {
+          cancelAnimationFrame(vizRaf);
           detachAllAudio();
-          resetUI();
+          resetUI('ended');
         });
 
         await room.connect(res.url, res.token, { autoSubscribe: true });
+        setState('waiting');
 
-        // attach any tracks already present (agent joined before us)
-        room.remoteParticipants.forEach(handleParticipant);
+        // Hook up mic audio level for user visualizer
+        const micPub = await room.localParticipant.setMicrophoneEnabled(true);
+        if (micPub && micPub.track && micPub.track.mediaStream) {
+          connectUserAudio(micPub.track.mediaStream);
+        }
 
-        await room.localParticipant.setMicrophoneEnabled(true);
+        // Attach any already-present agent tracks
+        room.remoteParticipants.forEach(p => { handleParticipant(p); setState('ready'); });
 
         document.getElementById('startBtn').style.display = 'none';
         document.getElementById('endBtn').style.display = 'block';
-        document.getElementById('volBar').style.display = 'flex';
-        setStatus('<span class="pulse"></span>Connected — the AI agent will greet you now');
-        animateBars();
+        document.getElementById('visualizer').style.display = 'flex';
+        setState('ready');
+        vizLoop();
+
       } catch(e) {
-        setStatus('❌ ' + e.message);
+        setState('error', '❌ ' + (e.message || 'Connection failed'));
         document.getElementById('startBtn').disabled = false;
       }
     }
 
     async function endCall() {
-      if (room) { await room.disconnect(); room = null; }
+      cancelAnimationFrame(vizRaf);
+      if (room) { try { await room.disconnect(); } catch(e){} room = null; }
       detachAllAudio();
-      resetUI();
+      resetUI('ended');
     }
 
-    function resetUI() {
+    function resetUI(key) {
       document.getElementById('startBtn').style.display = 'block';
       document.getElementById('startBtn').disabled = false;
       document.getElementById('endBtn').style.display = 'none';
-      document.getElementById('volBar').style.display = 'none';
-      setStatus('Call ended. Click to start again.');
+      document.getElementById('visualizer').style.display = 'none';
+      setState(key || 'idle');
     }
 
-    function setStatus(html) { document.getElementById('status').innerHTML = html; }
-
-    function animateBars() {
-      if (!room) return;
-      ['b1','b2','b3','b4','b5'].forEach(id => {
-        document.getElementById(id).style.height = (4 + Math.random()*24) + 'px';
+    // ── Copy link ─────────────────────────────────────────────────────────────
+    function copyLink() {
+      navigator.clipboard?.writeText(window.location.href).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
       });
-      setTimeout(animateBars, 150);
     }
   </script>
 </body>

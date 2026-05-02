@@ -33,7 +33,6 @@ function Sidebar({ page, setPage, badgeCounts }) {
       display: 'flex', flexDirection: 'column',
       height: '100vh', position: 'sticky', top: 0,
     }}>
-      {/* Brand */}
       <div style={{ padding: '20px 18px 16px', borderBottom: '1px solid rgba(29,110,245,0.1)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <DSLogo size={36} />
@@ -48,7 +47,6 @@ function Sidebar({ page, setPage, badgeCounts }) {
         </div>
       </div>
 
-      {/* Nav */}
       <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 10px' }}>
         {NAV.map(item => {
           const active = page === item.id;
@@ -79,7 +77,6 @@ function Sidebar({ page, setPage, badgeCounts }) {
         })}
       </nav>
 
-      {/* Footer */}
       <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(29,110,245,0.1)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
@@ -121,8 +118,8 @@ function TopBar({ page }) {
           background: 'rgba(29,110,245,0.1)', border: '1px solid rgba(29,110,245,0.25)',
           borderRadius: 999, padding: '4px 12px',
         }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#1d6ef5', boxShadow: '0 0 6px #1d6ef5' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: ACCENT_TEXT }}>Gemini 3.1 Live</span>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 6px #34d399' }} />
+          <span style={{ fontSize: 11, fontWeight: 600, color: ACCENT_TEXT }}>Gemini 2.5 Flash Live</span>
         </div>
         <span style={{ fontSize: 12, color: '#4a5370' }}>{dateStr}</span>
       </div>
@@ -133,16 +130,13 @@ function TopBar({ page }) {
 function App() {
   const PAGE_KEY = 'spxai_page';
   const [page, setPage] = React.useState(() => {
-    try { return localStorage.getItem(PAGE_KEY) || localStorage.getItem('rxai_page') || 'dashboard'; } catch { return 'dashboard'; }
+    try { return localStorage.getItem(PAGE_KEY) || 'dashboard'; } catch { return 'dashboard'; }
   });
   const [badgeCounts, setBadgeCounts] = React.useState({ whatsapp: 0, automations: 0 });
   const [visitedPages, setVisitedPages] = React.useState(() => new Set([page]));
 
   React.useEffect(() => {
-    try {
-      localStorage.setItem(PAGE_KEY, page);
-      localStorage.removeItem('rxai_page');
-    } catch {}
+    try { localStorage.setItem(PAGE_KEY, page); } catch {}
   }, [page]);
 
   React.useEffect(() => {
@@ -168,11 +162,7 @@ function App() {
     const PageComponent = pages[pageId] || DashboardPage;
     const isActive = pageId === page;
     return (
-      <div
-        key={pageId}
-        style={{ display: isActive ? 'block' : 'none', minHeight: '100%' }}
-        aria-hidden={!isActive}
-      >
+      <div key={pageId} style={{ display: isActive ? 'block' : 'none', minHeight: '100%' }} aria-hidden={!isActive}>
         <PageComponent />
       </div>
     );
