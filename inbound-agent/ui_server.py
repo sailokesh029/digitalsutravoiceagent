@@ -78,21 +78,30 @@ def _verify_session_token(token: str) -> bool:
         return False
 
 def _is_authenticated(request: Request) -> bool:
+    # Check Authorization: Bearer <token> header (primary - works through proxies)
+    auth_header = request.headers.get('Authorization', '')
+    if auth_header.startswith('Bearer '):
+        token = auth_header[7:].strip()
+        if token and _verify_session_token(token):
+            return True
+    # Cookie fallback (for direct access)
     token = request.cookies.get(_COOKIE_NAME)
     return bool(token and _verify_session_token(token))
 
 @app.middleware('http')
 async def auth_middleware(request: Request, call_next):
     path = request.url.path
-    if (path in _AUTH_BYPASS_EXACT
-            or path.startswith('/dashboard-js/')
-            or path.startswith('/metrics')
-            or path.startswith('/internal/')):
+    # Only protect API endpoints — pages are protected client-side
+    if not path.startswith('/api/'):
+        return await call_next(request)
+    # Public API endpoints
+    if path in {'/api/login', '/api/logout', '/api/health'}:
+        return await call_next(request)
+    # Internal / metrics bypass
+    if path.startswith('/metrics') or path.startswith('/internal/'):
         return await call_next(request)
     if not _is_authenticated(request):
-        if path.startswith('/api/'):
-            return JSONResponse({'status': 'error', 'message': 'Unauthorized'}, status_code=401)
-        return RedirectResponse('/login', status_code=302)
+        return JSONResponse({'status': 'error', 'message': 'Unauthorized'}, status_code=401)
     return await call_next(request)
 
 # ── Clients helpers ────────────────────────────────────────────────────────────
@@ -483,7 +492,7 @@ async def login_page():
     return HTMLResponse('<h1>Login page missing</h1>', status_code=500)
 
 @app.post('/api/login')
-async def api_login(request: Request, response: Response):
+async def api_login(request: Request):
     body = await request.json()
     password = str(body.get('password') or '').strip()
     config = read_config()
@@ -491,12 +500,7 @@ async def api_login(request: Request, response: Response):
     if password != correct:
         return JSONResponse({'status': 'error', 'message': 'Wrong password.'}, status_code=401)
     token = _make_session_token()
-    response.set_cookie(
-        _COOKIE_NAME, token,
-        max_age=_COOKIE_MAX_AGE,
-        httponly=True, samesite='lax',
-    )
-    return {'status': 'success'}
+    return {'status': 'success', 'token': token}
 
 @app.post('/api/logout')
 async def api_logout(response: Response):

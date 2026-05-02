@@ -1,5 +1,26 @@
 // App shell
 
+// ── Auth setup (token-based, works through Replit proxy) ──────────────────────
+(function setupAuth() {
+  const token = localStorage.getItem('ds_token');
+  if (!token) { window.location.replace('/login'); return; }
+  // Intercept all /api/ fetch calls to send the auth token as a header
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = function(url, opts) {
+    opts = opts || {};
+    if (typeof url === 'string' && url.startsWith('/api/')) {
+      opts = { ...opts, headers: { ...(opts.headers || {}), 'Authorization': 'Bearer ' + token } };
+    }
+    return _origFetch(url, opts).then(function(res) {
+      if (res.status === 401) {
+        localStorage.removeItem('ds_token');
+        window.location.replace('/login');
+      }
+      return res;
+    });
+  };
+})();
+
 const ACCENT = '#1d6ef5';
 const ACCENT_DIM = 'rgba(29,110,245,0.14)';
 const ACCENT_TEXT = '#5b9bff';
@@ -91,7 +112,8 @@ function Sidebar({ page, setPage, badgeCounts }) {
         </div>
         <button
           onClick={async () => {
-            await fetch('/api/logout', { method: 'POST' });
+            localStorage.removeItem('ds_token');
+            await fetch('/api/logout', { method: 'POST' }).catch(() => {});
             window.location.href = '/login';
           }}
           style={{
