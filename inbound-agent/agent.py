@@ -101,9 +101,6 @@ def build_realtime_model(config: dict):
         temperature=temperature,
         instructions=instructions,
         modalities=[google_types.Modality.AUDIO],
-        input_audio_transcription=google_types.AudioTranscriptionConfig(),
-        output_audio_transcription=google_types.AudioTranscriptionConfig(),
-        proactivity=True,
     )
     if language_raw:
         kwargs["language"] = language_raw
