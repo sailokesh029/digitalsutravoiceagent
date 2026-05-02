@@ -37,13 +37,12 @@ except ImportError:
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("voice-agent")
-logging.getLogger("livekit.plugins.google").setLevel(logging.DEBUG)
 
 CONFIG_FILE = Path(__file__).resolve().parent / "config.json"
 DEFAULT_CONFIG = {
-    "first_line": "Namaste! This is Aryan from SPX AI. We help businesses automate with AI. Hmm, may I ask what kind of business you run?",
+    "first_line": "Namaste! This is Aryan from Digital Sutra AI. We help businesses automate with AI. May I ask what kind of business you run?",
     "agent_instructions": "",
-    "gemini_live_model": "gemini-3.1-flash-live-preview",
+    "gemini_live_model": "gemini-2.5-flash-native-audio-preview-12-2025",
     "gemini_live_voice": "Puck",
     "gemini_live_language": "",
     "gemini_live_temperature": 0.8,
@@ -82,10 +81,8 @@ def build_realtime_model(config: dict):
     first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
     if first_line:
         greeting_hint = (
-            "When the call connects, proactively greet the caller immediately with this exact line "
-            "(or a very natural variation of it):\n"
-            f"{first_line}\n\n"
-            "Do NOT wait for the user to speak first — you speak first the moment the session starts."
+            f"Start every call with this exact opening line: {first_line}\n"
+            "After the greeting, listen and respond naturally."
         )
         instructions = f"{instructions}\n\n{greeting_hint}".strip() if instructions else greeting_hint
     language_raw = str(config.get("gemini_live_language") or "").strip()
@@ -127,10 +124,8 @@ class InboundVoiceAgent(Agent):
         )
 
     async def on_enter(self):
-        # Gemini Live (realtime) models are reactive — they respond to user speech.
-        # The greeting is embedded in the instructions so Gemini says it first thing
-        # when the user speaks. No explicit say() or generate_reply() needed.
-        pass
+        # gemini-2.5-flash-native-audio supports generate_reply — trigger the greeting immediately
+        self.session.generate_reply()
 
 
 async def entrypoint(ctx: JobContext):
