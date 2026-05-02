@@ -53,9 +53,11 @@ DEFAULT_CONFIG = {
     "gemini_live_temperature": 0.8,
 }
 
-LATENCY_SUFFIX = (
-    "\n\nRESPONSE RULES: Reply in 1 sentence. 2 sentences max. "
-    "No filler words. One question at a time. Be direct."
+CONVERSATION_STYLE = (
+    "\n\nCONVERSATION STYLE: Sound warm and natural — like a friendly, confident "
+    "Indian sales professional on a phone call. Keep each reply to 1-2 short sentences. "
+    "Brief warm phrases like 'Sure!', 'Absolutely!', 'Got it!' are welcome before answering. "
+    "Never give lists or long explanations. Ask only one question at a time."
 )
 
 
@@ -77,15 +79,18 @@ def build_vad():
         logger.warning("livekit-plugins-silero not available — interruptions will be slower")
         return None
     return silero_plugin.VAD.load(
-        # 50 ms to confirm speech start — quick without false triggers
-        min_speech_duration=0.05,
-        # 250 ms silence = end of speech. This is the sweet spot for Indian
-        # conversational speech which has natural short pauses mid-sentence.
-        # 150 ms was too aggressive and cut off words; 500 ms adds unnecessary
-        # delay. 250 ms gives ~200 ms latency improvement over the default.
-        min_silence_duration=0.25,
-        activation_threshold=0.45,
-        deactivation_threshold=0.35,
+        # 150 ms of confirmed speech before treating it as real speech.
+        # This prevents a short cough, click, or background noise spike
+        # from being classified as user speech and triggering a turn.
+        min_speech_duration=0.15,
+        # 300 ms of silence → end of speech. Slightly looser than 250ms to
+        # avoid cutting off sentences that have a natural mid-thought pause.
+        min_silence_duration=0.30,
+        # High activation threshold → more resistant to background noise.
+        # 0.65 means the model needs to be 65% confident it's hearing speech
+        # before activating. Default is 0.5; 0.45 was too sensitive.
+        activation_threshold=0.65,
+        deactivation_threshold=0.45,
     )
 
 
@@ -107,7 +112,7 @@ def build_realtime_model(config: dict):
         parts.append(f"LANGUAGE: {lang_note}")
     if first_line:
         parts.append(f"OPENING: Start every call with: {first_line}")
-    parts.append(LATENCY_SUFFIX)
+    parts.append(CONVERSATION_STYLE)
     full_instructions = "\n\n".join(parts).strip()
 
     model = str(config.get("gemini_live_model") or DEFAULT_CONFIG["gemini_live_model"]).strip()
@@ -164,7 +169,7 @@ def _build_instructions(config: dict) -> str:
         parts.append(f"LANGUAGE: {lang_note}")
     if first_line:
         parts.append(f"OPENING: Start every call with: {first_line}")
-    parts.append(LATENCY_SUFFIX)
+    parts.append(CONVERSATION_STYLE)
     return "\n\n".join(parts).strip()
 
 
@@ -179,21 +184,47 @@ async def entrypoint(ctx: JobContext):
 
     full_instructions = _build_instructions(config)
 
+    # ── Build turn-handling from config ─────────────────────────────────────
+    # Read every interruption knob from config so the dashboard can control
+    # them without a code deploy.
+    allow_interruptions = bool(config.get("allow_interruptions", True))
+    interruption_mode = str(config.get("interruption_mode", "adaptive"))
+    # min_interruption_duration: how long sound must be continuous before it
+    # counts as a real interruption. Low values (0.18s) let background noise
+    # (fans, traffic, door sounds) stop the agent. 0.8s filters almost all
+    # ambient noise while still catching genuine "wait" / "hold on" phrases.
+    min_interruption_duration = float(config.get("min_interruption_duration", 0.8))
+    resume_false_interruption = bool(config.get("resume_false_interruption", True))
+    false_interruption_timeout = float(config.get("false_interruption_timeout", 2.0))
+    max_endpointing_delay = float(config.get("max_endpointing_delay", 0.5))
+
+    # aec_warmup_duration: how long after the agent STARTS speaking that user
+    # audio is ignored for interruption purposes (echo cancellation window).
+    # 0.5s was too short — any noise in the first 0.5s stopped the agent.
+    # 2.0s gives enough time for AEC to stabilise without blocking the user.
+    aec_warmup = float(config.get("aec_warmup_duration", 2.0))
+
     session = AgentSession(
         llm=build_realtime_model(config),
         vad=vad,
-        # ── Latency tuning ──────────────────────────────────────────────────
-        # Default min_delay=0.5s is added ON TOP of the VAD silence window,
-        # meaning the agent waits 250ms (VAD) + 500ms (endpointing) = 750ms
-        # before sending audio to Gemini. Dropping to 0.0 cuts that 500ms.
-        # max_delay caps any dynamic extension so the turn always fires fast.
         turn_handling={
-            "endpointing": {"min_delay": 0.0, "max_delay": 0.5},
-            "interruption": {"enabled": True},
+            # min_delay=0.0 removes the hidden 500ms wait on top of VAD.
+            "endpointing": {"min_delay": 0.0, "max_delay": max_endpointing_delay},
+            "interruption": {
+                "enabled": allow_interruptions,
+                # "adaptive" uses ML to distinguish real speech from noise.
+                # "vad" (old default) stops on ANY sound — fans, traffic, etc.
+                "mode": interruption_mode,
+                "min_duration": min_interruption_duration,
+                "resume_false_interruption": resume_false_interruption,
+                "false_interruption_timeout": false_interruption_timeout,
+            },
         },
-        # Default 3.0s — the agent ignores user speech for 3 s after it starts
-        # talking. 0.5 s is enough for echo-cancellation without blocking the user.
-        aec_warmup_duration=0.5,
+        aec_warmup_duration=aec_warmup,
+    )
+    logger.info(
+        "Session: interruption=mode:%s min_dur:%.2fs aec_warmup:%.1fs",
+        interruption_mode, min_interruption_duration, aec_warmup,
     )
     await session.start(
         agent=InboundVoiceAgent(instructions=full_instructions),
