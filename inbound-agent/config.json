@@ -135,5 +135,7 @@
     "business_name": "Digital Sutra AI",
     "business_industry": "AI Voice Automation",
     "business_hours": "Mon-Sat, 10 AM to 7 PM IST",
-    "twilio_inbound_number": ""
+    "twilio_inbound_number": "",
+    "dashboard_password": "admin",
+    "active_client_id": ""
 }

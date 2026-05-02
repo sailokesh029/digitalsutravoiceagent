@@ -6,6 +6,7 @@ const ACCENT_TEXT = '#5b9bff';
 
 const NAV = [
   { id: 'dashboard',   icon: '▦',   label: 'Dashboard' },
+  { id: 'clients',     icon: '◉',   label: 'Clients' },
   { id: 'calendar',    icon: '◫',   label: 'Calendar' },
   { id: 'agent',       icon: '◈',   label: 'Agent Settings' },
   { id: 'logs',        icon: '≡',   label: 'Call Logs' },
@@ -85,12 +86,25 @@ function Sidebar({ page, setPage, badgeCounts }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 11, fontWeight: 800, color: '#fff', flexShrink: 0,
           }}>DS</div>
-          <div style={{ overflow: 'hidden' }}>
+          <div style={{ overflow: 'hidden', flex: 1 }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: '#e8eaef', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Digital Sutra AI</div>
             <div style={{ fontSize: 10, color: '#4a5370' }}>Admin</div>
           </div>
-          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', flexShrink: 0, marginLeft: 'auto' }} />
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', flexShrink: 0 }} />
         </div>
+        <button
+          onClick={async () => {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/login';
+          }}
+          style={{
+            marginTop: 10, width: '100%', padding: '7px 12px',
+            background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)',
+            borderRadius: 8, color: '#f87171', fontFamily: 'inherit',
+            fontSize: 12, fontWeight: 600, cursor: 'pointer', textAlign: 'center',
+          }}>
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -150,6 +164,7 @@ function App() {
 
   const pages = {
     dashboard:   DashboardPage,
+    clients:     ClientsPage,
     calendar:    CalendarPage,
     agent:       AgentSettingsPage,
     logs:        CallLogsPage,

@@ -33,12 +33,13 @@
 <script type="text/babel" src="/dashboard-js/CallLogsPage.jsx"></script>
 <script type="text/babel" src="/dashboard-js/AutomationsPage.jsx"></script>
 <script type="text/babel" src="/dashboard-js/MiscPages.jsx"></script>
+<script type="text/babel" src="/dashboard-js/ClientsPage.jsx"></script>
 <script type="text/babel" src="/dashboard-js/App.jsx"></script>
 
 <script type="text/babel">
 const NEEDED = ['C','DashboardPage','CalendarPage','AgentSettingsPage',
   'CallLogsPage','AutomationsPage',
-  'LanguagePage','DemoPage','App'];
+  'LanguagePage','DemoPage','ClientsPage','App'];
 
 function boot(attempts) {
   if (NEEDED.every(k => window[k])) {

@@ -25,7 +25,8 @@ def _bootstrap_venv() -> None:
 _bootstrap_venv()
 import httpx
 from fastapi import FastAPI, File, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from itsdangerous import URLSafeTimedSerializer, BadSignature
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from automation import ensure_default_templates, format_booking_context, handle_appointment_cancelled, handle_appointment_updated, handle_booking_confirmed, process_due_jobs
@@ -56,6 +57,58 @@ _DASHBOARD_JS_DIR = Path(__file__).resolve().parent / 'dashboard' / 'js'
 if _DASHBOARD_JS_DIR.exists():
     app.mount('/dashboard-js', StaticFiles(directory=str(_DASHBOARD_JS_DIR)), name='dashboard-js')
 CONFIG_FILE = 'config.json'
+CLIENTS_FILE = 'clients.json'
+
+# ── Auth ───────────────────────────────────────────────────────────────────────
+_SESSION_SECRET = os.environ.get('SESSION_SECRET') or 'digital-sutra-ai-default-secret'
+_SIGNER = URLSafeTimedSerializer(_SESSION_SECRET, salt='ds-auth')
+_COOKIE_NAME = 'ds_auth'
+_COOKIE_MAX_AGE = 86400 * 30  # 30 days
+
+_AUTH_BYPASS_EXACT = {'/login', '/api/login', '/api/logout', '/health', '/favicon.ico'}
+
+def _make_session_token() -> str:
+    return _SIGNER.dumps('admin')
+
+def _verify_session_token(token: str) -> bool:
+    try:
+        _SIGNER.loads(token, max_age=_COOKIE_MAX_AGE)
+        return True
+    except Exception:
+        return False
+
+def _is_authenticated(request: Request) -> bool:
+    token = request.cookies.get(_COOKIE_NAME)
+    return bool(token and _verify_session_token(token))
+
+@app.middleware('http')
+async def auth_middleware(request: Request, call_next):
+    path = request.url.path
+    if (path in _AUTH_BYPASS_EXACT
+            or path.startswith('/dashboard-js/')
+            or path.startswith('/metrics')
+            or path.startswith('/internal/')):
+        return await call_next(request)
+    if not _is_authenticated(request):
+        if path.startswith('/api/'):
+            return JSONResponse({'status': 'error', 'message': 'Unauthorized'}, status_code=401)
+        return RedirectResponse('/login', status_code=302)
+    return await call_next(request)
+
+# ── Clients helpers ────────────────────────────────────────────────────────────
+def read_clients() -> list:
+    _f = Path(__file__).resolve().parent / CLIENTS_FILE
+    if not _f.exists():
+        return []
+    try:
+        return json.loads(_f.read_text(encoding='utf-8'))
+    except Exception:
+        return []
+
+def write_clients(clients: list) -> None:
+    _f = Path(__file__).resolve().parent / CLIENTS_FILE
+    _f.write_text(json.dumps(clients, ensure_ascii=False, indent=2), encoding='utf-8')
+
 DEFAULT_VOICE_MODE = 'pipeline'
 SUPPORTED_VOICE_MODES = {'pipeline', 'gemini_live'}
 DEFAULT_GEMINI_LIVE_MODEL = 'gemini-3.1-flash-live-preview'
@@ -421,6 +474,133 @@ def _appointments_for_phone(db_module, phone_number: str) -> list[dict]:
     phone = db_module.normalize_phone_number(phone_number)
     rows = db_module.fetch_appointments(limit=200)
     return [row for row in rows if db_module.normalize_phone_number(row.get('contact_phone') or '') == phone][:20]
+
+@app.get('/login', response_class=HTMLResponse)
+async def login_page():
+    _login = Path(__file__).resolve().parent / 'dashboard' / 'login.html'
+    if _login.exists():
+        return FileResponse(str(_login), media_type='text/html')
+    return HTMLResponse('<h1>Login page missing</h1>', status_code=500)
+
+@app.post('/api/login')
+async def api_login(request: Request, response: Response):
+    body = await request.json()
+    password = str(body.get('password') or '').strip()
+    config = read_config()
+    correct = str(config.get('dashboard_password') or 'admin').strip()
+    if password != correct:
+        return JSONResponse({'status': 'error', 'message': 'Wrong password.'}, status_code=401)
+    token = _make_session_token()
+    response.set_cookie(
+        _COOKIE_NAME, token,
+        max_age=_COOKIE_MAX_AGE,
+        httponly=True, samesite='lax',
+    )
+    return {'status': 'success'}
+
+@app.post('/api/logout')
+async def api_logout(response: Response):
+    response.delete_cookie(_COOKIE_NAME)
+    return {'status': 'success'}
+
+# ── Client Management ──────────────────────────────────────────────────────────
+@app.get('/api/clients')
+async def api_get_clients():
+    return read_clients()
+
+@app.post('/api/clients')
+async def api_create_client(request: Request):
+    body = await request.json()
+    clients = read_clients()
+    client_id = str(uuid.uuid4())[:8]
+    new_client = {
+        'id': client_id,
+        'name': str(body.get('name') or '').strip(),
+        'industry': str(body.get('industry') or '').strip(),
+        'agent_name': str(body.get('agent_name') or '').strip(),
+        'tone': str(body.get('tone') or 'Friendly & Professional').strip(),
+        'language_style': str(body.get('language_style') or 'Auto-detect (Multilingual)').strip(),
+        'first_line': str(body.get('first_line') or '').strip(),
+        'agent_instructions': str(body.get('agent_instructions') or '').strip(),
+        'business_hours': str(body.get('business_hours') or '').strip(),
+        'phone_number': str(body.get('phone_number') or '').strip(),
+        'notes': str(body.get('notes') or '').strip(),
+        'google_api_key': str(body.get('google_api_key') or '').strip(),
+        'livekit_url': str(body.get('livekit_url') or '').strip(),
+        'livekit_api_key': str(body.get('livekit_api_key') or '').strip(),
+        'livekit_api_secret': str(body.get('livekit_api_secret') or '').strip(),
+        'created_at': datetime.now(timezone.utc).isoformat(),
+    }
+    clients.append(new_client)
+    write_clients(clients)
+    logger.info('Client created: id=%s name=%s', client_id, new_client['name'])
+    return {'status': 'success', 'id': client_id}
+
+@app.put('/api/clients/{client_id}')
+async def api_update_client(client_id: str, request: Request):
+    body = await request.json()
+    clients = read_clients()
+    idx = next((i for i, c in enumerate(clients) if c.get('id') == client_id), None)
+    if idx is None:
+        return JSONResponse({'status': 'error', 'message': 'Client not found'}, status_code=404)
+    existing = clients[idx]
+    updatable = ['name','industry','agent_name','tone','language_style','first_line',
+                 'agent_instructions','business_hours','phone_number','notes',
+                 'google_api_key','livekit_url','livekit_api_key','livekit_api_secret']
+    for key in updatable:
+        if key in body:
+            existing[key] = str(body[key] or '').strip()
+    existing['updated_at'] = datetime.now(timezone.utc).isoformat()
+    clients[idx] = existing
+    write_clients(clients)
+    logger.info('Client updated: id=%s name=%s', client_id, existing.get('name'))
+    return {'status': 'success'}
+
+@app.delete('/api/clients/{client_id}')
+async def api_delete_client(client_id: str):
+    clients = read_clients()
+    before = len(clients)
+    clients = [c for c in clients if c.get('id') != client_id]
+    if len(clients) == before:
+        return JSONResponse({'status': 'error', 'message': 'Client not found'}, status_code=404)
+    write_clients(clients)
+    logger.info('Client deleted: id=%s', client_id)
+    return {'status': 'success'}
+
+@app.post('/api/clients/{client_id}/apply')
+async def api_apply_client(client_id: str):
+    clients = read_clients()
+    client = next((c for c in clients if c.get('id') == client_id), None)
+    if client is None:
+        return JSONResponse({'status': 'error', 'message': 'Client not found'}, status_code=404)
+    # Load current config and overlay client-specific fields
+    cfg_path = Path(__file__).resolve().parent / CONFIG_FILE
+    with open(str(cfg_path), 'r', encoding='utf-8') as f:
+        cfg = json.load(f)
+    overlay = {
+        'first_line': client.get('first_line') or cfg.get('first_line', ''),
+        'agent_instructions': client.get('agent_instructions') or cfg.get('agent_instructions', ''),
+        'business_name': client.get('name') or cfg.get('business_name', ''),
+        'business_industry': client.get('industry') or cfg.get('business_industry', ''),
+        'business_hours': client.get('business_hours') or cfg.get('business_hours', ''),
+        'active_client_id': client_id,
+    }
+    if client.get('google_api_key'):
+        overlay['google_api_key'] = client['google_api_key']
+    if client.get('livekit_url'):
+        overlay['livekit_url'] = client['livekit_url']
+    if client.get('livekit_api_key'):
+        overlay['livekit_api_key'] = client['livekit_api_key']
+    if client.get('livekit_api_secret'):
+        overlay['livekit_api_secret'] = client['livekit_api_secret']
+    cfg.update(overlay)
+    with open(str(cfg_path), 'w', encoding='utf-8') as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=4)
+    global _CONFIG_CACHE, _CONFIG_CACHE_MTIME
+    _CONFIG_CACHE = None
+    _CONFIG_CACHE_MTIME = None
+    logger.info('Applied client config: id=%s name=%s', client_id, client.get('name'))
+    return {'status': 'success', 'message': f"Agent now configured for {client.get('name')}"}
 
 @app.get('/api/config')
 async def api_get_config():
