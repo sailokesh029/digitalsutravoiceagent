@@ -18,7 +18,7 @@ const NAV = [
 function DSLogo({ size = 32 }) {
   return (
     <img
-      src="/dashboard-js/logo.webp"
+      src="/dashboard-js/logo.png"
       alt="Digital Sutra AI"
       style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }}
     />
@@ -34,17 +34,14 @@ function Sidebar({ page, setPage, badgeCounts }) {
       display: 'flex', flexDirection: 'column',
       height: '100vh', position: 'sticky', top: 0,
     }}>
-      <div style={{ padding: '20px 18px 16px', borderBottom: '1px solid rgba(29,110,245,0.1)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <DSLogo size={36} />
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#ffffff', letterSpacing: '0.04em', lineHeight: 1.2 }}>
-              DIGITAL SUTRA
-            </div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: ACCENT_TEXT, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-              AI · Voice Agent
-            </div>
-          </div>
+      <div style={{ padding: '16px 14px 14px', borderBottom: '1px solid rgba(29,110,245,0.1)' }}>
+        <img
+          src="/dashboard-js/logo.png"
+          alt="Digital Sutra AI"
+          style={{ width: '100%', maxHeight: 48, objectFit: 'contain', objectPosition: 'left center' }}
+        />
+        <div style={{ fontSize: 10, fontWeight: 600, color: ACCENT_TEXT, letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 6, paddingLeft: 2 }}>
+          Voice Agent Dashboard
         </div>
       </div>
 
