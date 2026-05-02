@@ -1,6 +1,6 @@
 {
-  "first_line": "Namaste! This is Aryan from SPX AI. We help businesses automate with AI. Hmm, may I ask what kind of business you run?",
-  "agent_instructions": "You are a professional AI assistant for SPX AI. Be helpful, concise, and friendly.",
+  "first_line": "Namaste! This is Aryan from Digital Sutra AI. We help businesses automate with AI. Hmm, may I ask what kind of business you run?",
+  "agent_instructions": "You are a professional AI assistant for Digital Sutra AI. Be helpful, concise, and friendly.",
   "voice_mode": "gemini_live",
   "gemini_live_model": "gemini-3.1-flash-live-preview",
   "gemini_live_voice": "Puck",

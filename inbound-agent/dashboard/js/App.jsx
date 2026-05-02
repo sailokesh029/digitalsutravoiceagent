@@ -20,9 +20,8 @@ function Sidebar({ page, setPage, badgeCounts }) {
     }}>
       <div style={{ padding: '22px 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/dashboard-js/logo.png" alt="SPX AI Logo" style={{ height: 32, objectFit: 'contain' }} />
           <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#e8eaef', letterSpacing: '-0.02em' }}>SPX AI</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#e8eaef', letterSpacing: '-0.02em' }}>Digital Sutra AI</div>
             <div style={{ fontSize: 10, color: '#5a6375', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Voice Agent</div>
           </div>
         </div>
@@ -53,9 +52,9 @@ function Sidebar({ page, setPage, badgeCounts }) {
 
       <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #34d399, #5a7ef5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: '#fff', flexShrink: 0 }}>EA</div>
+          <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #34d399, #5a7ef5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: '#fff', flexShrink: 0 }}>DS</div>
           <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#e8eaef', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Escala Realty</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#e8eaef', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Digital Sutra AI</div>
             <div style={{ fontSize: 10, color: '#5a6375' }}>Admin</div>
           </div>
           <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', flexShrink: 0 }} />
@@ -76,7 +75,7 @@ function TopBar({ page }) {
       justifyContent: 'space-between', flexShrink: 0,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 11, color: '#5a6375' }}>SPX AI</span>
+        <span style={{ fontSize: 11, color: '#5a6375' }}>Digital Sutra AI</span>
         <span style={{ color: '#2e3347' }}>{'>'}</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: '#9aa5bd' }}>{item?.label}</span>
       </div>
