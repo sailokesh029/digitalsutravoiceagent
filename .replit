@@ -11,6 +11,27 @@ env = { "CI" = "true" }
 [workflows]
 runButton = "Project"
 
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Inbound Voice Agent"
+
+[[workflows.workflow]]
+name = "Inbound Voice Agent"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd inbound-agent && python start_stack.py"
+waitForPort = 8000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
@@ -20,9 +41,30 @@ path = "scripts/post-merge.sh"
 timeoutMs = 20000
 
 [[ports]]
+localPort = 8000
+externalPort = 8000
+
+[[ports]]
 localPort = 8080
 externalPort = 8080
 
 [[ports]]
 localPort = 8081
 externalPort = 80
+
+[nix]
+channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+UI_HOST = "0.0.0.0"
+UI_PORT = "8000"
+AGENT_HOST = "0.0.0.0"
+AGENT_PORT = "8081"
+WHATSAPP_ENABLED = "false"
+VOICE_MODE = "gemini_live"
+GEMINI_LIVE_MODEL = "gemini-3.1-flash-live-preview"
+GEMINI_LIVE_VOICE = "Puck"
+GEMINI_LIVE_TEMPERATURE = "0.8"
+GEMINI_LIVE_LANGUAGE = "en-IN"

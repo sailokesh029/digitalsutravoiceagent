@@ -1,0 +1,21 @@
+{
+  "first_line": "Namaste! This is Aryan from SPX AI. We help businesses automate with AI. Hmm, may I ask what kind of business you run?",
+  "agent_instructions": "You are a professional AI assistant for SPX AI. Be helpful, concise, and friendly.",
+  "voice_mode": "gemini_live",
+  "gemini_live_model": "gemini-3.1-flash-live-preview",
+  "gemini_live_voice": "Puck",
+  "gemini_live_temperature": 0.8,
+  "gemini_live_language": "en-IN",
+  "google_api_key": "YOUR_GEMINI_API_KEY",
+  "livekit_url": "YOUR_LIVEKIT_URL",
+  "livekit_api_key": "YOUR_LIVEKIT_API_KEY",
+  "livekit_api_secret": "YOUR_LIVEKIT_API_SECRET",
+  "supabase_url": "YOUR_SUPABASE_URL",
+  "supabase_key": "YOUR_SUPABASE_KEY",
+  "stt_min_endpointing_delay": 0.15,
+  "max_endpointing_delay": 0.9,
+  "allow_interruptions": true,
+  "preemptive_generation": true,
+  "user_away_timeout": 15.0,
+  "max_turns": 25
+}
