@@ -2,7 +2,15 @@
 
 // ── Auth setup (token-based, works through Replit proxy) ──────────────────────
 (function setupAuth() {
-  const token = localStorage.getItem('ds_token');
+  // Accept token from URL param (fresh login) or localStorage (returning visit)
+  const params = new URLSearchParams(window.location.search);
+  const urlToken = params.get('t');
+  if (urlToken) {
+    localStorage.setItem('ds_token', urlToken);
+    // Remove token from URL bar without triggering a reload
+    history.replaceState(null, '', '/');
+  }
+  const token = urlToken || localStorage.getItem('ds_token');
   if (!token) { window.location.replace('/login'); return; }
   // Intercept all /api/ fetch calls to send the auth token as a header
   const _origFetch = window.fetch.bind(window);
