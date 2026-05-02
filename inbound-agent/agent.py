@@ -37,6 +37,7 @@ except ImportError:
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("voice-agent")
+logging.getLogger("livekit.plugins.google").setLevel(logging.DEBUG)
 
 CONFIG_FILE = Path(__file__).resolve().parent / "config.json"
 DEFAULT_CONFIG = {
@@ -81,13 +82,13 @@ def build_realtime_model(config: dict):
     first_line = str(config.get("first_line") or DEFAULT_CONFIG["first_line"]).strip()
     if first_line:
         greeting_hint = (
-            "IMPORTANT: When the call connects and the user speaks for the first time, "
-            "immediately respond with this exact opening line (or a very natural variation): "
-            f"{first_line}\n"
-            "Do NOT wait for a full question — greet them the moment they say anything, even 'hello'."
+            "When the call connects, proactively greet the caller immediately with this exact line "
+            "(or a very natural variation of it):\n"
+            f"{first_line}\n\n"
+            "Do NOT wait for the user to speak first — you speak first the moment the session starts."
         )
         instructions = f"{instructions}\n\n{greeting_hint}".strip() if instructions else greeting_hint
-    language = str(config.get("gemini_live_language") or "").strip() or None
+    language_raw = str(config.get("gemini_live_language") or "").strip()
     model = str(config.get("gemini_live_model") or DEFAULT_CONFIG["gemini_live_model"]).strip()
     voice = str(config.get("gemini_live_voice") or DEFAULT_CONFIG["gemini_live_voice"]).strip()
     temperature = config.get("gemini_live_temperature", DEFAULT_CONFIG["gemini_live_temperature"])
@@ -95,18 +96,22 @@ def build_realtime_model(config: dict):
         temperature = float(temperature)
     except (TypeError, ValueError):
         temperature = float(DEFAULT_CONFIG["gemini_live_temperature"])
-    return google_plugin.realtime.RealtimeModel(
+
+    kwargs: dict = dict(
         api_key=api_key,
         model=model,
         voice=voice,
-        language=language,
         temperature=temperature,
         instructions=instructions,
         modalities=[google_types.Modality.AUDIO],
         input_audio_transcription=google_types.AudioTranscriptionConfig(),
         output_audio_transcription=google_types.AudioTranscriptionConfig(),
-        thinking_config=google_types.ThinkingConfig(include_thoughts=False),
+        proactivity=True,
     )
+    if language_raw:
+        kwargs["language"] = language_raw
+
+    return google_plugin.realtime.RealtimeModel(**kwargs)
 
 
 class InboundVoiceAgent(Agent):

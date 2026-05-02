@@ -123,7 +123,7 @@ def build_services(args: argparse.Namespace, *, ui_host: str, ui_port: int, agen
                 "name": "agent",
                 "cmd": [python_cmd, "agent.py", "start"],
                 "cwd": str(ROOT),
-                "env": {"AGENT_HOST": agent_host, "AGENT_PORT": str(agent_port)},
+                "env": {"AGENT_HOST": agent_host, "AGENT_PORT": str(agent_port), "LK_GOOGLE_DEBUG": "1"},
             }
         )
     if not args.no_worker and _whatsapp_automation_enabled():
