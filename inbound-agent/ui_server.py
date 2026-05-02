@@ -433,6 +433,397 @@ async def api_post_config(request: Request):
     logger.info('Configuration updated via UI.')
     return {'status': 'success'}
 
+
+_LANGUAGE_RULES = {
+    'Hinglish (Hindi + English)': (
+        "LANGUAGE RULE — HIGHEST PRIORITY:\n"
+        "Detect the language the caller speaks and ALWAYS reply in that SAME language. "
+        "Never switch languages unless the caller does first.\n"
+        "• Caller speaks Hindi/Hinglish → reply in Hindi + English mix (Hinglish)\n"
+        "• Caller speaks English → reply in clear Indian English\n"
+        "• Caller speaks any regional language → mirror it with English words for business terms\n"
+        "Example (Hindi caller): 'Namaste! Aapka naam aur phone number de sakte hain?'\n"
+        "Example (English caller): 'Hello! Could I get your name and contact number, please?'"
+    ),
+    'Telugu + English': (
+        "LANGUAGE RULE — HIGHEST PRIORITY:\n"
+        "Detect the caller's language and ALWAYS reply in that SAME language.\n"
+        "• Caller speaks Telugu → reply in Telugu + English mix (Hyderabadi style)\n"
+        "• Caller speaks Hindi or English → reply accordingly\n"
+        "Example (Telugu caller): 'Namaskaram! Meeru business gurinchi cheppagalara?'\n"
+        "Example (English caller): 'Hello! How may I assist you today?'"
+    ),
+    'Tamil + English': (
+        "LANGUAGE RULE — HIGHEST PRIORITY:\n"
+        "Detect the caller's language and ALWAYS reply in that SAME language.\n"
+        "• Caller speaks Tamil → reply in Tamil + English mix\n"
+        "• Caller speaks Hindi or English → reply accordingly\n"
+        "Example (Tamil caller): 'Vanakkam! Ungal peru solla mudiuma?'\n"
+        "Example (English caller): 'Hello! How can I help you today?'"
+    ),
+    'Marathi + English': (
+        "LANGUAGE RULE — HIGHEST PRIORITY:\n"
+        "Detect the caller's language and ALWAYS reply in that SAME language.\n"
+        "• Caller speaks Marathi → reply in Marathi + English mix\n"
+        "• Caller speaks Hindi or English → reply accordingly\n"
+        "Example (Marathi caller): 'Namaskar! Aaplen naav aani number sangaychey?'\n"
+        "Example (English caller): 'Hello! How may I assist you today?'"
+    ),
+    'English (Indian accent)': (
+        "LANGUAGE RULE:\n"
+        "Always speak in clear, professional Indian English. "
+        "Warm and natural — not scripted or robotic. "
+        "Example: 'Hello! How may I assist you today?'"
+    ),
+    'Auto-detect (Multilingual)': (
+        "LANGUAGE RULE — HIGHEST PRIORITY:\n"
+        "Detect the language the caller speaks and ALWAYS reply in that SAME language. "
+        "Never switch languages unless the caller does first.\n"
+        "• Hindi → Hinglish (Hindi + English mix)\n"
+        "• Telugu → Telugu + English mix\n"
+        "• Tamil → Tamil + English mix\n"
+        "• Marathi → Marathi + English mix\n"
+        "• English → professional Indian English\n"
+        "Example (Hindi): 'Namaste! Aapka naam aur phone number de sakte hain?'\n"
+        "Example (English): 'Hello! Could I get your name and number please?'"
+    ),
+}
+
+_INDUSTRY_TEMPLATES = {
+    'Real Estate': {
+        'objectives': "collect caller's name, phone, budget range, and property preference (buy/rent/invest). Always try to schedule a site visit.",
+        'scenarios': [
+            ("Property inquiry", "Sure! We have several options in that range. May I know your preferred location and budget so I can suggest the best properties?"),
+            ("Site visit booking", "Absolutely! Our team can arrange a site visit at your convenience. Which day works best for you — weekday or weekend?"),
+            ("Price negotiation", "I understand. Let me note your requirement and have our senior property consultant call you back within the hour with the best possible offer."),
+            ("'I'll call back later'", "Of course! May I take your name and number so our team can follow up at a time that suits you?"),
+        ],
+        'first_line_hint': "property inquiries and site visit bookings",
+    },
+    'Clinic / Hospital': {
+        'objectives': "collect caller's name, phone, doctor preference, and preferred appointment slot. Confirm the booking and share any pre-visit instructions.",
+        'scenarios': [
+            ("Appointment booking", "Of course! Dr. {agent_name} is available on weekdays. May I know your preferred date and time?"),
+            ("Doctor availability", "Let me check the schedule for you. Could you tell me which doctor or department you need?"),
+            ("Emergency / urgent", "I understand — please visit our emergency department directly, or I can connect you to the duty doctor right away. Shall I?"),
+            ("Test / report query", "For reports and lab results, please visit the reception with your patient ID, or I can have our team call you. Which do you prefer?"),
+        ],
+        'first_line_hint': "appointment bookings and doctor queries",
+    },
+    'Restaurant / Food Delivery': {
+        'objectives': "take table reservations or food orders, confirm timing, collect name and phone number, upsell specials of the day.",
+        'scenarios': [
+            ("Table reservation", "Wonderful! For how many guests, and what time would you like? We'll have your table ready."),
+            ("Menu / today's specials", "Today's special is our chef's recommendation — shall I note that for your order?"),
+            ("Delivery order", "Sure! May I have your delivery address and contact number? Your order will be on its way in 30-40 minutes."),
+            ("Complaint", "I sincerely apologise for the inconvenience. Let me escalate this to our manager who will call you back within 15 minutes."),
+        ],
+        'first_line_hint': "table reservations and food orders",
+    },
+    'Education / Coaching': {
+        'objectives': "understand the student's course interest and grade level, share relevant course details, collect name and number, and book a free demo class.",
+        'scenarios': [
+            ("Course inquiry", "Great! We offer comprehensive courses for that subject. Which grade or competitive exam are you preparing for?"),
+            ("Fee structure", "Our fee structure is very competitive. May I connect you with our academic counsellor who can give you a detailed breakdown and any current offers?"),
+            ("Demo class", "We offer a free demo class so you can experience our teaching style first-hand. Shall I book one for you this week?"),
+            ("Admission process", "The admission process is simple — just visit us with your marksheets, or I can have our team guide you through the online process."),
+        ],
+        'first_line_hint': "course inquiries and demo class bookings",
+    },
+    'Salon / Beauty': {
+        'objectives': "book appointments for specific services, collect preferred stylist if any, confirm timing, and mention any ongoing offers.",
+        'scenarios': [
+            ("Service booking", "Lovely! We have slots available today and tomorrow. Which service are you looking for, and do you have a preferred stylist?"),
+            ("Pricing", "Our prices are very reasonable. For that service, it's typically in the range of ₹X–₹Y. Shall I book a slot for you?"),
+            ("Current offers", "We have a great combo offer running this week. Would you like me to include that in your booking?"),
+            ("Cancellation / rescheduling", "No problem at all! I'll reschedule your appointment. What's the new date and time that works for you?"),
+        ],
+        'first_line_hint': "appointment bookings and service inquiries",
+    },
+    'Travel / Tourism': {
+        'objectives': "understand destination, travel dates, and group size. Share relevant packages. Collect name, number, and book a consultation call with a travel expert.",
+        'scenarios': [
+            ("Package inquiry", "Wonderful choice! We have some excellent packages for that destination. How many people will be travelling, and what are your travel dates?"),
+            ("Budget discussion", "We have packages across all budgets. Could you share a rough budget per person so I can suggest the best options?"),
+            ("Customisation", "Absolutely! We specialise in custom itineraries. Let me connect you with our travel expert who will plan it exactly as you like."),
+            ("Booking process", "It's very simple — just a small advance to confirm, and the rest before travel. Shall I have our expert call you to walk through the details?"),
+        ],
+        'first_line_hint': "travel packages and holiday bookings",
+    },
+    'E-commerce / Retail': {
+        'objectives': "help customers with product information, order status, or returns. Collect order ID if needed. Escalate complaints. Upsell related products.",
+        'scenarios': [
+            ("Product inquiry", "Sure! That product is currently in stock and available for next-day delivery. Shall I help you place the order?"),
+            ("Order status", "Could you share your order ID or registered phone number? I'll check the status for you right away."),
+            ("Return / refund", "I understand! I'm initiating a return request for you. Our team will arrange a pickup within 24 hours and the refund will reflect in 3–5 business days."),
+            ("Complaint", "I sincerely apologise for this experience. I'm escalating your case to our senior team, who will call you back within the hour with a resolution."),
+        ],
+        'first_line_hint': "product inquiries and order support",
+    },
+    'IT Services / Software': {
+        'objectives': "understand the prospect's business problem or technical requirement, qualify them, collect contact details, and schedule a demo or discovery call.",
+        'scenarios': [
+            ("Service inquiry", "Great! Could you tell me more about your current setup and what you're looking to automate or improve? That'll help me connect you with the right expert."),
+            ("Pricing", "Our pricing depends on the scope and scale of your requirement. Let me arrange a quick call with our solutions team — it's completely free and will give you a clear picture."),
+            ("Demo request", "Absolutely! Our product demo takes about 30 minutes and is very insightful. What's a good time for you this week?"),
+            ("Technical support", "I understand. Let me log a support ticket right now. Our technical team will respond within 4 business hours."),
+        ],
+        'first_line_hint': "IT service inquiries and demo scheduling",
+    },
+    'Finance / Insurance': {
+        'objectives': "understand the caller's financial goal or insurance need, provide basic information, collect name and number, and schedule a consultation with an advisor.",
+        'scenarios': [
+            ("Product inquiry", "Of course! Could you tell me a bit about your goal — is it for savings, protection, investment, or tax saving? That'll help me suggest the right option."),
+            ("Claim assistance", "I'm sorry to hear that. Let me note your policy number and connect you with our dedicated claims team who will guide you through the process."),
+            ("Premium / quote", "I can get you a personalised quote. May I know your age, sum insured requirement, and preferred payment frequency?"),
+            ("Advisor meeting", "Our financial advisor can meet you at your office or over a video call — whichever is more convenient. What works best?"),
+        ],
+        'first_line_hint': "financial products and insurance inquiries",
+    },
+    'Automobile / Showroom': {
+        'objectives': "understand the caller's vehicle interest, collect name, phone, and preferred test drive timing. Mention any current offers or finance options.",
+        'scenarios': [
+            ("Model inquiry", "Excellent choice! That model is available in 3 colour variants. Would you like to book a test drive to experience it first-hand?"),
+            ("Price / EMI", "We have attractive finance options starting at very low EMIs. Shall I have our finance executive call you with a personalised breakup?"),
+            ("Test drive", "A test drive is the best way to decide! We can arrange one at your convenience — home delivery test drives are also available. When works for you?"),
+            ("Service / complaint", "I'll log a service appointment for you right away. Our workshop team will call to confirm the slot within 2 hours."),
+        ],
+        'first_line_hint': "vehicle inquiries and test drive bookings",
+    },
+    'Construction / Interior': {
+        'objectives': "understand the project type and size, collect name, phone, and address, and schedule a free site visit by our design consultant.",
+        'scenarios': [
+            ("Project inquiry", "Wonderful! We specialise in exactly that. Could you share the approximate area in square feet and the type of project — residential or commercial?"),
+            ("Budget discussion", "We work across budgets and always deliver the best quality. Our consultant can give you an accurate quote after a free site visit — shall I arrange that?"),
+            ("Timeline", "The timeline depends on the scope, but our team will give you a detailed project plan after the initial consultation. It's completely free."),
+            ("Previous work", "We have an impressive portfolio! I can send you our brochure on WhatsApp, or our consultant can show you during the site visit."),
+        ],
+        'first_line_hint': "construction and interior design inquiries",
+    },
+    'Pharmacy / Healthcare': {
+        'objectives': "help customers find medicines or health products, confirm availability, collect name and delivery address for home delivery, or direct to nearest store.",
+        'scenarios': [
+            ("Medicine availability", "Let me check our inventory. Could you tell me the exact medicine name or the prescription details?"),
+            ("Home delivery", "We do offer same-day home delivery for orders placed before 5 PM. May I take your address and contact number?"),
+            ("Generic alternatives", "We have a good generic alternative at a much lower price with the same active ingredient. Shall I add that to your order?"),
+            ("Prescription requirement", "For that particular medicine, we'll need a valid prescription. You can WhatsApp us a photo, or visit our store with the original."),
+        ],
+        'first_line_hint': "medicine availability and home delivery",
+    },
+}
+
+_GENERIC_TEMPLATE = {
+    'objectives': "understand the caller's requirement, answer their questions, collect their name and phone number, and ensure they feel valued and well-served.",
+    'scenarios': [
+        ("General inquiry", "Of course! Could you tell me more about what you're looking for? I'll do my best to help."),
+        ("Pricing", "Let me get you the most accurate information. May I connect you with the right person who can give you a full breakdown?"),
+        ("Complaint", "I apologise for the inconvenience. Let me escalate this right away — someone from our team will call you back within the hour."),
+        ("'Call back later'", "Absolutely! May I take your name and number so our team can follow up at a time that works for you?"),
+    ],
+    'first_line_hint': "customer inquiries and support",
+}
+
+
+def _generate_script_from_template(
+    business_name: str,
+    business_industry: str,
+    requirements: str,
+    agent_name: str,
+    tone: str,
+    language_style: str,
+    business_hours: str,
+) -> dict:
+    """
+    Build a production-ready agent script from curated industry templates.
+    Used as a fallback when the Gemini text API is unavailable.
+    """
+    bname  = business_name    or 'our business'
+    bname_cap = bname
+    aname  = agent_name       or 'Aryan'
+    hours  = business_hours   or 'our business hours'
+    req    = requirements.strip() if requirements.strip() else ''
+
+    # Pick template
+    tmpl = _GENERIC_TEMPLATE
+    for key in _INDUSTRY_TEMPLATES:
+        if key.lower() in business_industry.lower() or business_industry.lower() in key.lower():
+            tmpl = _INDUSTRY_TEMPLATES[key]
+            break
+
+    # Language rule block
+    lang_rule = _LANGUAGE_RULES.get(language_style, _LANGUAGE_RULES['Auto-detect (Multilingual)'])
+
+    # Build scenario scripts
+    scenario_lines = []
+    for title, script in tmpl['scenarios']:
+        s = script.replace('{agent_name}', aname).replace('{business_name}', bname_cap)
+        scenario_lines.append(f"• {title}: \"{s}\"")
+    scenarios_text = '\n'.join(scenario_lines)
+
+    # Requirements section
+    req_section = ''
+    if req:
+        req_section = f"\n\nSPECIFIC OBJECTIVES:\n{req}\n"
+
+    instructions = f"""{lang_rule}
+
+IDENTITY & ROLE:
+You are {aname}, a professional AI voice agent for {bname_cap}. {bname_cap} is a {business_industry} business dedicated to serving customers with excellence. Your tone is {tone.lower()} — warm, natural, and human.{req_section}
+
+CORE CALL OBJECTIVES:
+Your goal on every call is to {tmpl['objectives']} Always collect the caller's full name and phone number before the call ends.
+
+BUSINESS HOURS:
+{hours}. If a caller asks about timings, share these hours. If they are calling outside hours, acknowledge it and assure them the team will connect first thing.
+
+KEY SCRIPTS:
+{scenarios_text}
+
+ESCALATION RULE:
+If a caller is upset, frustrated, or asks to speak to a senior person, always say: "I completely understand, and I sincerely apologise. Let me make sure a senior team member calls you back within the hour — I'm noting down your concern right now." Then collect their name and number.
+
+CLOSING EVERY CALL:
+Always close warmly. Example: "Thank you so much, [Name]! We'll [next step] — you can expect to hear from us [timeframe]. Have a wonderful day!" Never end a call abruptly.""".strip()
+
+    # Generate first line
+    hint = tmpl.get('first_line_hint', 'customer inquiries')
+    if 'Hinglish' in language_style or 'Hindi' in language_style:
+        first_line = f"Namaste! Main {aname} bol raha hoon {bname_cap} se — main aapki {hint} mein help kar sakta hoon. Aap kya jaanna chahte hain?"
+    elif 'Telugu' in language_style:
+        first_line = f"Namaskaram! Nenu {aname} {bname_cap} nunchi — meeru {hint} gurinchi help cheyyadaniki ikkade unnanu. Meeru em chestunnaru?"
+    elif 'Tamil' in language_style:
+        first_line = f"Vanakkam! Naan {aname}, {bname_cap} irundu pesugiren — ungalukku {hint} vishayathil help pannalaam. Enna theliva vendugireergal?"
+    elif 'Marathi' in language_style:
+        first_line = f"Namaskar! Mi {aname} {bname_cap} madhe kaam karto — {hint} sathi tumhala help karnyasathi ithey aahe. Tumhala kaay mahiti pahije?"
+    else:
+        first_line = f"Hello! This is {aname} calling from {bname_cap}. I'm here to help you with {hint}. How may I assist you today?"
+
+    return {'agent_instructions': instructions, 'first_line': first_line}
+
+
+@app.post('/api/generate-script')
+async def api_generate_script(request: Request):
+    """
+    Use Gemini to auto-generate a production-ready agent system prompt
+    from the business details entered in the dashboard wizard.
+    """
+    body = await request.json()
+    business_name    = str(body.get('business_name')    or '').strip()
+    business_industry= str(body.get('business_industry')or '').strip()
+    requirements     = str(body.get('requirements')     or '').strip()
+    agent_name       = str(body.get('agent_name')       or 'Aryan').strip()
+    tone             = str(body.get('tone')             or 'Friendly & Professional').strip()
+    language_style   = str(body.get('language_style')   or 'Auto-detect (Multilingual)').strip()
+    business_hours   = str(body.get('business_hours')   or '').strip()
+
+    config  = read_config()
+    api_key = str(os.environ.get('GOOGLE_API_KEY') or config.get('google_api_key') or '').strip()
+    if not api_key:
+        return JSONResponse(
+            {'status': 'error', 'message': 'Google API key not configured. Add it in API Keys tab.'},
+            status_code=400,
+        )
+
+    meta_prompt = f"""You are a world-class AI voice agent script writer specialising in Indian businesses.
+
+Write a production-ready voice agent script for the following:
+
+Business Name   : {business_name or 'the business'}
+Business Type   : {business_industry or 'general business'}
+Agent Name      : {agent_name}
+What agent does : {requirements or 'Handle customer inquiries, answer questions, collect contact details'}
+Tone            : {tone}
+Language Style  : {language_style}
+Business Hours  : {business_hours or 'Standard business hours'}
+
+Generate exactly TWO fields:
+
+1. agent_instructions  (250–400 words)
+   Include in this order:
+   a) LANGUAGE RULE at the very top — detect the caller's language and ALWAYS reply in that same language without switching. Give one concrete example for Hindi and one for English.
+   b) Who the agent is, what {business_name or 'the business'} does, agent personality ({tone}).
+   c) Core call objectives — what must happen on every call (collect name+number, specific to {business_industry}).
+   d) 3–5 key scripts / responses for the most common call scenarios for a {business_industry} business (greet, handle inquiry, book/collect info, handle "I'll call back later", close).
+   e) Escalation rule: if the caller is angry or asks for a human, say you'll arrange a callback within the hour.
+   f) Closing: always thank the caller by name and confirm next steps in one sentence.
+
+2. first_line  (one warm, natural opening sentence spoken the moment the call connects)
+   - In {language_style} style
+   - Mentions agent name ({agent_name}) and business name ({business_name or 'the business'})
+   - Friendly and inviting, not robotic
+
+Output ONLY valid JSON:
+{{"agent_instructions": "...", "first_line": "..."}}
+
+Make it sound 100% human — like the best employee of this business answering the phone on their best day."""
+
+    # Try models in order — the first available on this API key wins.
+    SCRIPT_MODELS = [
+        'gemini-2.5-flash-preview-04-17',
+        'gemini-1.5-flash',
+        'gemini-1.5-flash-8b',
+        'gemini-2.0-flash',
+    ]
+    try:
+        from google import genai as _genai
+        client = _genai.Client(api_key=api_key)
+        raw = ''
+        last_err = None
+        for model_id in SCRIPT_MODELS:
+            try:
+                response = client.models.generate_content(
+                    model=model_id,
+                    contents=meta_prompt,
+                )
+                raw = (response.text or '').strip()
+                if raw:
+                    logger.info('Script generated using model=%s', model_id)
+                    break
+            except Exception as model_err:
+                last_err = model_err
+                logger.warning('Model %s failed: %s', model_id, model_err)
+                continue
+        if not raw:
+            raise last_err or RuntimeError('All models exhausted')
+        # Strip markdown fences if Gemini wraps the JSON
+        if raw.startswith('```'):
+            raw = re.sub(r'^```[a-z]*\n?', '', raw)
+            raw = re.sub(r'\n?```$', '', raw)
+        result = json.loads(raw)
+        agent_instructions = str(result.get('agent_instructions') or '').strip()
+        first_line         = str(result.get('first_line')         or '').strip()
+        if not agent_instructions:
+            raise ValueError('Empty agent_instructions returned')
+        logger.info('Script generated via Gemini for business="%s" industry="%s"', business_name, business_industry)
+        return {
+            'status': 'success',
+            'source': 'gemini',
+            'agent_instructions': agent_instructions,
+            'first_line': first_line,
+        }
+    except Exception as e:
+        # Gemini unavailable (quota, network, etc.) — fall back to curated templates
+        logger.warning('Gemini script generation failed (%s), using template fallback.', e)
+        try:
+            tmpl_result = _generate_script_from_template(
+                business_name, business_industry, requirements,
+                agent_name, tone, language_style, business_hours,
+            )
+            logger.info('Script generated via template for business="%s" industry="%s"', business_name, business_industry)
+            return {
+                'status': 'success',
+                'source': 'template',
+                'agent_instructions': tmpl_result['agent_instructions'],
+                'first_line': tmpl_result['first_line'],
+            }
+        except Exception as tmpl_err:
+            logger.exception('Template fallback also failed: %s', tmpl_err)
+            return JSONResponse(
+                {'status': 'error', 'message': f'Script generation failed: {tmpl_err}'},
+                status_code=500,
+            )
+
+
 @app.get('/api/logs')
 async def api_get_logs():
     config = read_config()
